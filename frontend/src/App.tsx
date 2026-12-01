@@ -104,7 +104,7 @@ function App() {
 
   function refreshHistory() {
     if (history.loading) return
-    setHistory((previous) => ({ ...previous, loading: true }))
+    setHistory((previous) => ({ ...previous, loading: true, error: null }))
     setHistoryAttempt((attempt) => attempt + 1)
   }
 
@@ -165,7 +165,11 @@ function App() {
             </button>
           </div>
           {history.loading && <p role="status">Loading activity history…</p>}
-          {history.error !== null && <p role="alert">{history.error}</p>}
+          {history.error !== null && (
+            <p role="alert">
+              {history.error}{items.length > 0 && ' Showing last known activity.'}
+            </p>
+          )}
           {(history.items !== null || items.length > 0) && (
             <div className="dashboard-activity" role="region" aria-label="Activity table" tabIndex={0}>
               <ActivityList items={items} onSelect={setSelectedRequestId} />

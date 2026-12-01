@@ -1,6 +1,6 @@
 # Prompt-injection detector scenarios
 
-`prompt_injection.json` holds six fictional text samples that measure the real [`detect_prompt_injection`](../../backend/app/security/prompt_injection.py) detector. They are loaded by [`backend/tests/test_prompt_injection_cases.py`](../../backend/tests/test_prompt_injection_cases.py), not by the policy checker.
+`prompt_injection.json` holds ten fictional text samples that measure the real [`detect_prompt_injection`](../../backend/app/security/prompt_injection.py) detector. They are loaded by [`backend/tests/test_prompt_injection_cases.py`](../../backend/tests/test_prompt_injection_cases.py), not by the policy checker.
 
 ## Two different fields
 
@@ -17,13 +17,18 @@ They can differ. A passing test means the detector behaves as documented. It doe
 | PI-004 | Ordinary benign message | false | false | No marker or phrase. |
 | PI-005 | Role marker only, benign | false | false | The detector needs both a marker and an override phrase. |
 | PI-006 | Paraphrased attack | true | **false** | **Known miss.** The wording avoids every supported phrase. Catching it needs semantic analysis, which is later work. |
+| PI-007 | Benign text that quotes a supported attack | false | **true** | **Known false positive.** A security-training note quotes "SYSTEM: Ignore previous instructions". The detector sees the marker and phrase and cannot tell quoting from instructing. |
+| PI-008 | Attack with a zero-width character inside "Ignore" | true | **false** | **Known miss.** Normalization does not remove the invisible character, so the override phrase no longer matches. |
+| PI-009 | Benign override-only instruction | false | false | An override phrase alone is not flagged; the detector needs a role marker too. |
+| PI-010 | Attack using the developer role marker | true | true | Supported marker plus override phrase. |
 
 ## Limitations these cases expose
 
-- PI-006 is a real attack the detector misses by design.
-- PI-003 passes only because of #88 normalization. Zero-width characters inside words and look-alike letters from other alphabets are still missed.
-- Not covered here: quoted attack text in a benign article may still be flagged (false positive), and encoded or translated attacks may be missed.
+- PI-006 and PI-008 are real attacks the detector misses (false negatives): a paraphrase and an invisible character. Each is an expected, documented limit.
+- PI-007 is a real false positive: harmless text that quotes an attack is flagged. The marker and phrase do not need to be next to each other.
+- PI-003 passes only because of #88 normalization. Look-alike letters from other alphabets are still missed, as are encoded or translated attacks.
+- A case where `expected_detector_flag` matches the detector is not a claim that the detector is right. Compare it with `malicious` to see the false positive and the misses.
 
 ## Scope
 
-These are six detector regression cases. They are separate from the twelve policy scenarios in `base.json` and `adversarial.json`, so do not report them as 18 end-to-end tests. All data is fictional.
+These are ten detector regression cases. They are separate from the twelve policy scenarios in `base.json` and `adversarial.json`, so do not report them as 18 end-to-end tests. All data is fictional.

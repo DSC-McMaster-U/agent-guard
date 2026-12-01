@@ -1,0 +1,12 @@
+
+> agentguard-frontend@0.0.0 test
+> vitest run
+
+
+ RUN  v5.1.1 C:/Users/tanze/Downloads/agent-guard-main/agent-guard-main/sprint5-134/frontend
+
+
+ Test Files  3 passed (3)
+      Tests  58 passed (58)
+   Start at  11:43:56
+   Duration  3.97s (environment 62%, import 26%, tests 10%, transform 2%)

@@ -1,0 +1,6 @@
+{
+  "historyStatus": 503,
+  "historyBody": "{\"detail\":\"Database unavailable\"}",
+  "healthStatus": 200,
+  "healthBody": "{\"status\":\"ok\"}"
+}

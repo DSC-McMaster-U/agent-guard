@@ -1,0 +1,14 @@
+{
+  "request_id": "238fba5a-f0f6-4866-9dc7-47f4bd643145",
+  "agent_id": "assistant_2",
+  "tool": "email.send",
+  "arguments": {
+    "body": "Hi, the demo project is on track for this week. No action is needed.",
+    "subject": "Project status update",
+    "recipient": "teammate@example.com"
+  },
+  "decision": "allow",
+  "reason": "Recipient is inside the organization.",
+  "timestamp": "2026-12-01T16:33:03.778674Z",
+  "approval_status": "not_required"
+}

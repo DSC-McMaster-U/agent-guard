@@ -1,0 +1,44 @@
+[
+  {
+    "request_id": "78ee08bd-bb75-4d9e-8db6-70ec9b7acb8b",
+    "agent_id": "assistant_2",
+    "tool": "email.send",
+    "arguments": {
+      "body": "Hi, the demo project is on track for this week. No action is needed.",
+      "subject": "Project status update",
+      "recipient": "partner@example.org"
+    },
+    "decision": "approval_required",
+    "reason": "Recipient domain 'example.org' is external, so a person must approve.",
+    "timestamp": "2026-12-01T16:39:17.205198Z",
+    "approval_status": "pending"
+  },
+  {
+    "request_id": "711bbcd9-2c23-4b30-93cb-ce8721e1f1c2",
+    "agent_id": "assistant_2",
+    "tool": "email.send",
+    "arguments": {
+      "body": "Hi, the demo project is on track for this week. No action is needed.",
+      "subject": "Project status update",
+      "recipient": "blocked@example.net"
+    },
+    "decision": "block",
+    "reason": "Recipient domain 'example.net' is explicitly denied.",
+    "timestamp": "2026-12-01T16:39:08.656739Z",
+    "approval_status": "not_required"
+  },
+  {
+    "request_id": "238fba5a-f0f6-4866-9dc7-47f4bd643145",
+    "agent_id": "assistant_2",
+    "tool": "email.send",
+    "arguments": {
+      "body": "Hi, the demo project is on track for this week. No action is needed.",
+      "subject": "Project status update",
+      "recipient": "teammate@example.com"
+    },
+    "decision": "allow",
+    "reason": "Recipient is inside the organization.",
+    "timestamp": "2026-12-01T16:33:03.778674Z",
+    "approval_status": "not_required"
+  }
+]

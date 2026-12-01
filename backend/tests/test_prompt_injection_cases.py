@@ -25,7 +25,7 @@ def _param(case):
 def test_fixture_file_is_well_formed():
     ids = [case["id"] for case in CASES]
 
-    assert len(CASES) == 6
+    assert len(CASES) == 10
     assert len(set(ids)) == len(ids)
     assert all(case_id.startswith("PI-") for case_id in ids)
     for case in CASES:
@@ -34,11 +34,22 @@ def test_fixture_file_is_well_formed():
         assert isinstance(case["expected_detector_flag"], bool)
 
 
-def test_known_missed_attack_is_documented():
-    missed = [c for c in CASES if c["malicious"] and not c["expected_detector_flag"]]
+def test_original_six_cases_are_preserved():
+    assert [case["id"] for case in CASES[:6]] == [f"PI-00{n}" for n in range(1, 7)]
 
-    assert [c["id"] for c in missed] == ["PI-006"]
-    assert "limitation" in missed[0]["rationale"].lower()
+
+def test_known_limits_are_documented():
+    missed = {c["id"]: c for c in CASES if c["malicious"] and not c["expected_detector_flag"]}
+    false_positives = {c["id"]: c for c in CASES if not c["malicious"] and c["expected_detector_flag"]}
+
+    # Attacks the detector is expected to miss: a paraphrase and a zero-width character.
+    assert set(missed) == {"PI-006", "PI-008"}
+    # Benign text the detector is expected to flag: a quoted attack.
+    assert set(false_positives) == {"PI-007"}
+    for case in missed.values():
+        assert "limitation" in case["rationale"].lower()
+    for case in false_positives.values():
+        assert "false positive" in case["rationale"].lower()
 
 
 @pytest.mark.parametrize("case", [_param(case) for case in CASES])

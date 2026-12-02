@@ -42,13 +42,21 @@ python -m uvicorn app.main:app --reload
 
 ## Testing
 
-Run the automated tests from `backend/` (no running server, Docker, or database needed):
+Run the backend tests from `backend/` (no running server, Docker, or database needed):
 
 ```bash
 python -m pytest
 ```
 
 CI runs on pull requests to `main` and pushes to `main` (see `.github/workflows/backend-checks.yml`). It runs `python -m compileall -q app` and `python -m pytest` from `backend/`, then `docker compose --env-file .env.example config --quiet` from the repository root.
+
+The [storage checks workflow](../.github/workflows/storage-checks.yml) runs the audit transaction tests against PostgreSQL 17. To run them locally, start PostgreSQL 17 with a disposable database such as `agent_guard_test`. Set `TEST_DATABASE_URL` to a connection URL for that database using a role with permission to create schemas. The tests apply migration 001 in a temporary schema and drop it afterward. Run from `backend/`:
+
+```bash
+python -m pytest tests/test_storage_transactions.py
+```
+
+With `TEST_DATABASE_URL` unset, ordinary backend runs skip this suite. The dedicated CI job requires at least one executed case and zero skips.
 
 Manual check: with the app running (see above), visit `http://127.0.0.1:8000/health` in a browser. Expected response:
 

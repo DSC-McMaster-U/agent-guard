@@ -131,3 +131,126 @@ def test_invalid_json_or_container_fails_clearly(tmp_path, capsys, contents):
 
     assert runner.main(path) == 1
     assert "Fixture error:" in capsys.readouterr().err
+
+# --output JSON report (#136)
+
+def run_cli(tmp_path, *args):
+    return subprocess.run(
+        [sys.executable, "-B", str(RUNNER_PATH), *args],
+        cwd=tmp_path,
+        capture_output=True,
+        text=True,
+    )
+
+
+def test_report_counts_match_console_output(tmp_path):
+    report_path = tmp_path / "report.json"
+    result = run_cli(tmp_path, "--output", str(report_path))
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    cases = json.loads(runner.CASE_PATH.read_text(encoding="utf-8"))
+    counts = report["ground_truth_counts"]
+    behaviour = report["expected_behaviour"]
+
+    assert report["format_version"] == runner.FORMAT_VERSION == 1
+    assert report["fixture"] == "evaluation/scenarios/prompt_injection.json"
+    assert [c["id"] for c in report["cases"]] == [c["id"] for c in cases]
+    assert report["case_count"] == len(cases) == sum(counts.values())
+    assert (
+        f"Ground truth counts: TP={counts['TP']}, FP={counts['FP']}, "
+        f"TN={counts['TN']}, FN={counts['FN']} (of {len(cases)} cases)"
+    ) in result.stdout
+    assert f"Expected behaviour: {behaviour['matched']} matched, {behaviour['unexpected']} unexpected" in result.stdout
+    for line, case in zip(result.stdout.splitlines()[1:], report["cases"]):
+        assert line.startswith(f"{case['id']}: ")
+        assert f"outcome={case['outcome']}" in line
+    report_text = report_path.read_text(encoding="utf-8")
+    for case in cases:
+        assert case["text"] not in report_text  # no raw scenario text
+
+
+def test_report_keeps_documented_miss_as_false_negative(tmp_path):
+    path = write_cases(tmp_path / "cases.json", [case("T-001", PARAPHRASE_TEXT, True, False)])
+    report_path = tmp_path / "report.json"
+
+    assert runner.main(path, report_path) == 0
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["cases"] == [{
+        "id": "T-001",
+        "malicious": True,
+        "expected_detector_flag": False,
+        "actual_flag": False,
+        "outcome": "FN",
+        "documented_miss": True,
+        "status": "PASS",
+    }]
+    assert report["ground_truth_counts"] == {"TP": 0, "FP": 0, "TN": 0, "FN": 1}
+    assert report["expected_behaviour"] == {"matched": 1, "unexpected": 0}
+
+
+def test_malformed_fixture_writes_no_report(tmp_path, capsys):
+    bad = case("T-001", ATTACK_TEXT, True, True)
+    bad["malicious"] = "true"
+    path = write_cases(tmp_path / "cases.json", [bad])
+    report_path = tmp_path / "report.json"
+
+    assert runner.main(path, report_path) == 1
+    assert not report_path.exists()
+    assert "Fixture error:" in capsys.readouterr().err
+
+
+def test_unexpected_flag_still_writes_report_and_fails(tmp_path):
+    path = write_cases(tmp_path / "cases.json", [
+        case("T-001", BENIGN_TEXT, False, True),
+        case("T-002", ATTACK_TEXT, True, True),
+    ])
+    report_path = tmp_path / "report.json"
+
+    assert runner.main(path, report_path) == 1
+    report = json.loads(report_path.read_text(encoding="utf-8"))
+    assert report["expected_behaviour"] == {"matched": 1, "unexpected": 1}
+    assert [c["status"] for c in report["cases"]] == ["FAIL", "PASS"]
+
+
+@pytest.mark.parametrize("alias", ["same path", "symlink", "hard link"])
+def test_report_refuses_to_overwrite_input(tmp_path, capsys, alias):
+    fixture = write_cases(tmp_path / "cases.json", [case("T-001", BENIGN_TEXT, False, False)])
+    original = fixture.read_bytes()
+    output = fixture
+    if alias == "symlink":
+        output = tmp_path / "report.json"
+        output.symlink_to(fixture)
+    elif alias == "hard link":
+        output = tmp_path / "report.json"
+        output.hardlink_to(fixture)
+
+    assert runner.main(fixture, output) == 1
+    assert fixture.read_bytes() == original
+    assert "same file as the input fixture" in capsys.readouterr().err
+
+
+def test_existing_report_is_replaced(tmp_path):
+    fixture = write_cases(tmp_path / "cases.json", [case("T-001", BENIGN_TEXT, False, False)])
+    output = tmp_path / "report.json"
+    output.write_text("x" * 8192, encoding="utf-8")
+
+    assert runner.main(fixture, output) == 0
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert [item["id"] for item in report["cases"]] == ["T-001"]
+
+
+def test_unwritable_output_target_fails(tmp_path, capsys):
+    path = write_cases(tmp_path / "cases.json", [case("T-001", ATTACK_TEXT, True, True)])
+
+    # A directory cannot be written as a file on any platform.
+    assert runner.main(path, tmp_path) == 1
+    assert "Report error: cannot write" in capsys.readouterr().err
+
+
+def test_default_run_writes_no_report(tmp_path):
+    result = run_cli(tmp_path)
+
+    assert result.returncode == 0, result.stdout + result.stderr
+    assert "Report written" not in result.stdout
+    assert list(tmp_path.iterdir()) == []

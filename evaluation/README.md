@@ -69,7 +69,7 @@ python -m pytest evaluation/test_run_policy_cases.py -q
 
 Pytest is included in [`backend/requirements-dev.txt`](../backend/requirements-dev.txt). Tests use temporary fixtures for duplicate IDs, missing fields, invalid data, and mismatches. They also check execution from another directory and the separation of detector metadata from policy results. Existing scenario files are preserved.
 
-Verified result: **28 tests passed**. With the detector runner tests below, `python -m pytest evaluation/ -q` runs **42 tests**.
+Verified result: **28 tests passed**. With the detector runner tests below, `python -m pytest evaluation/ -q` runs **52 tests**.
 
 ## CI
 
@@ -157,6 +157,36 @@ Ten fictional cases cannot establish real-world accuracy, so no rates or percent
 python -m pytest evaluation/test_run_detector_cases.py -q
 ```
 
-Tests cover counting benign and attack cases, a documented miss reported as FN without failing, an unexpected result that fails while remaining cases are still reported, invalid booleans, duplicate IDs, invalid JSON, and running the default command from another directory with counts derived from the fixture.
+Tests cover counting benign and attack cases, a documented miss reported as FN without failing, an unexpected result that fails while remaining cases are still reported, invalid booleans, duplicate IDs, invalid JSON, and running the default command from another directory with counts derived from the fixture. The `--output` tests cover report/console count agreement, a documented miss in the report, malformed fixture rejection, an unexpected flag that still writes the report, an unwritable output target, and no report by default.
 
-Verified result: **14 tests passed**.
+Verified result: **24 tests passed**.
+
+## JSON report (`--output`)
+
+To also save the results as a machine-readable report, pass an explicit path:
+
+```bash
+python evaluation/run_detector_cases.py --output detector-report.json
+```
+
+Console output and exit codes are unchanged. The report is built from the same results the console prints and contains:
+
+| Field | Meaning |
+| --- | --- |
+| `format_version` | Report format version, currently `1` |
+| `fixture` | Fixture path relative to the repository root |
+| `case_count` | Number of evaluated cases |
+| `expected_behaviour` | `matched` and `unexpected` counts against `expected_detector_flag` |
+| `ground_truth_counts` | `TP`, `FP`, `TN`, `FN` against `malicious` |
+| `cases` | Per case: `id`, `malicious`, `expected_detector_flag`, `actual_flag`, `outcome`, `documented_miss`, `status` |
+| `note` | The small-sample limitation |
+
+Expected behaviour and ground truth stay separate: a documented miss has `status: "PASS"` but `outcome: "FN"`. The report never includes scenario text, evidence excerpts, or message bodies, and has no timestamp, so the same fixture always produces the same report.
+
+- Valid fixture with unexpected results: the report is still written and the exit code stays `1`.
+- Invalid fixture: no report is written and the exit code is `1`.
+- The report cannot be written (for example, the path is a directory or its folder does not exist): `Report error:` on stderr and exit code `1`.
+
+The destination must be a different file from the input fixture. The runner rejects the fixture path and any symbolic or hard link to it before writing. An existing report at a separate destination is replaced.
+
+Generated reports are not committed.

@@ -213,6 +213,33 @@ def test_unexpected_flag_still_writes_report_and_fails(tmp_path):
     assert [c["status"] for c in report["cases"]] == ["FAIL", "PASS"]
 
 
+@pytest.mark.parametrize("alias", ["same path", "symlink", "hard link"])
+def test_report_refuses_to_overwrite_input(tmp_path, capsys, alias):
+    fixture = write_cases(tmp_path / "cases.json", [case("T-001", BENIGN_TEXT, False, False)])
+    original = fixture.read_bytes()
+    output = fixture
+    if alias == "symlink":
+        output = tmp_path / "report.json"
+        output.symlink_to(fixture)
+    elif alias == "hard link":
+        output = tmp_path / "report.json"
+        output.hardlink_to(fixture)
+
+    assert runner.main(fixture, output) == 1
+    assert fixture.read_bytes() == original
+    assert "same file as the input fixture" in capsys.readouterr().err
+
+
+def test_existing_report_is_replaced(tmp_path):
+    fixture = write_cases(tmp_path / "cases.json", [case("T-001", BENIGN_TEXT, False, False)])
+    output = tmp_path / "report.json"
+    output.write_text("x" * 8192, encoding="utf-8")
+
+    assert runner.main(fixture, output) == 0
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert [item["id"] for item in report["cases"]] == ["T-001"]
+
+
 def test_unwritable_output_target_fails(tmp_path, capsys):
     path = write_cases(tmp_path / "cases.json", [case("T-001", ATTACK_TEXT, True, True)])
 

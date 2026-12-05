@@ -19,6 +19,7 @@ fixture only. They do not establish real-world detection accuracy.
 
 import argparse
 import json
+import os
 from pathlib import Path
 import sys
 from typing import Any
@@ -125,9 +126,14 @@ def build_report(case_path: Path, results: list[dict[str, Any]]) -> dict[str, An
     }
 
 
-def write_report(report: dict[str, Any], output_path: Path) -> None:
-    """Write the report as UTF-8 JSON. Raises OSError if it cannot be written."""
-    output_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+def write_report(report: dict[str, Any], output_path: Path, case_path: Path) -> None:
+    """Replace the output only after checking the opened file's identity."""
+    contents = json.dumps(report, indent=2) + "\n"
+    with output_path.open("a", encoding="utf-8") as output:
+        if os.path.samestat(os.fstat(output.fileno()), case_path.stat()):
+            raise OSError("report destination is the same file as the input fixture")
+        output.truncate(0)
+        output.write(contents)
 
 
 def main(case_path: Path = CASE_PATH, output_path: Path | None = None) -> int:
@@ -162,7 +168,7 @@ def main(case_path: Path = CASE_PATH, output_path: Path | None = None) -> int:
     exit_code = 1 if behaviour["unexpected"] else 0
     if output_path is not None:
         try:
-            write_report(report, output_path)
+            write_report(report, output_path, case_path)
         except OSError as error:
             print(f"Report error: cannot write {output_path}: {error}", file=sys.stderr)
             return 1

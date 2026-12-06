@@ -237,6 +237,31 @@ The published backend port is bound to `127.0.0.1` for local development. The ba
 
 
 
+## Local Dashboard
+
+Requires Docker with Docker Compose. Run these in order:
+
+```bash
+cp .env.example .env
+docker compose up -d --wait db
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U agentguard -d agentguard < backend/migrations/001_tool_calls.sql
+docker compose up -d --build frontend
+```
+
+Then open http://localhost:5173. Starting `frontend` also starts `backend` and `db`, each after the one before it is healthy. The migration step is the same one-time step as in Local Backend and does not drop tables or data.
+
+| Command | What it does |
+| --- | --- |
+| `docker compose up -d --build frontend` | Build and start the dashboard, backend, and PostgreSQL in the background |
+| `docker compose ps` | Show whether `frontend`, `backend`, and `db` are `healthy` |
+| `docker compose logs frontend` | Show dashboard (Vite) logs |
+| `docker compose down` | Stop all services and keep database data |
+
+The published dashboard port is bound to `127.0.0.1` for local development. Inside Compose, the Vite dev server proxies `/api` to `http://backend:8000` through `AGENTGUARD_API_PROXY_TARGET`; running `npm start` outside Docker still proxies to `http://127.0.0.1:8000`. This is a development server, not a production image.
+
+
+
+
 ## Contributors
 
 | Name | Role | GitHub | Notable Contributions |

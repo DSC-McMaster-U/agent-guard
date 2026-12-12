@@ -77,6 +77,21 @@ it.each([405, 503])('shows HTTP %i without fallback rows and retries successfull
   expect(history).toHaveBeenCalledTimes(2)
 })
 
+it('moves keyboard focus to the details each time a request is opened', async () => {
+  history.mockResolvedValueOnce([pending])
+  const user = userEvent.setup()
+  render(<App />)
+  const view = await screen.findByRole('button', { name: 'View request external-request' })
+  const heading = screen.getByRole('heading', { name: 'Approvals' })
+  view.focus()
+  await user.keyboard('{Enter}')
+  expect(document.activeElement).toBe(heading)
+  await user.tab()
+  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Approve' }))
+  await user.click(view)
+  expect(document.activeElement).toBe(heading)
+})
+
 it('retains loaded rows and the selection when a refresh fails', async () => {
   history.mockResolvedValueOnce([pending])
     .mockRejectedValueOnce(new ToolCallApiError('unavailable', 'Unavailable', 503))

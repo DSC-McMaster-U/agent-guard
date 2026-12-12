@@ -105,17 +105,17 @@ function ActivityList({ items, onSelect }: ActivityListProps) {
           ) : (
             visibleItems.map((item) => (
               <tr key={item.request_id}>
-                <td>
+                <td data-label="Time">
                   <time dateTime={item.timestamp}>
                     {formatTime(item.timestamp)}
                   </time>
                 </td>
-                <td>{item.agent_id}</td>
-                <td>
+                <td data-label="Agent">{item.agent_id}</td>
+                <td data-label="Tool">
                   <code>{item.tool}</code>
                 </td>
-                <td>{statusLabel(item)}</td>
-                <td>
+                <td data-label="Decision">{statusLabel(item)}</td>
+                <td data-label="Details">
                   <button
                     type="button"
                     onClick={() => onSelect(item.request_id)}

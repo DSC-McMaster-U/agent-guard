@@ -44,3 +44,51 @@
   margin: 0;
   padding: 1rem 0;
 }
+
+.activity {
+  container-type: inline-size;
+}
+
+.activity-list td {
+  overflow-wrap: anywhere;
+}
+
+@container (max-width: 33rem) {
+  .activity-filter {
+    flex-wrap: wrap;
+    padding: 0.25rem;
+  }
+
+  /* Keep column headings available to screen readers in the stacked layout. */
+  .activity-list thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+    overflow: hidden;
+  }
+
+  .activity-list tr {
+    display: grid;
+    padding-block: 0.5rem;
+    border-bottom: 1px solid #8884;
+  }
+
+  .activity-list td {
+    border: 0;
+    padding: 0.25rem;
+  }
+
+  .activity-list td[data-label] {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    column-gap: 0.5rem;
+    align-items: center;
+    justify-items: start;
+  }
+
+  .activity-list td[data-label]::before {
+    content: attr(data-label) / "";
+    font-weight: 600;
+  }
+}

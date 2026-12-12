@@ -40,6 +40,7 @@ function App() {
   const [reviews, setReviews] = useState(() => new Map<string, ReviewPreview>())
   const [busy, setBusy] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
+  const approvalsHeading = useRef<HTMLHeadingElement>(null)
   const submitting = useRef(false)
   const postRevision = useRef(0)
 
@@ -101,6 +102,11 @@ function App() {
   const preview = selectedRequest && isPendingReview(selectedRequest)
     ? reviews.get(selectedRequest.request_id)
     : undefined
+
+  function viewRequest(requestId: string) {
+    setSelectedRequestId(requestId)
+    approvalsHeading.current?.focus()
+  }
 
   function refreshHistory() {
     if (history.loading) return
@@ -172,12 +178,12 @@ function App() {
           )}
           {(history.items !== null || items.length > 0) && (
             <div className="dashboard-activity" role="region" aria-label="Activity table" tabIndex={0}>
-              <ActivityList items={items} onSelect={setSelectedRequestId} />
+              <ActivityList items={items} onSelect={viewRequest} />
             </div>
           )}
         </section>
         <section aria-labelledby="approvals-heading">
-          <h2 id="approvals-heading">Approvals</h2>
+          <h2 id="approvals-heading" ref={approvalsHeading} tabIndex={-1}>Approvals</h2>
           <p className="dashboard-notice">Local review preview — not saved; no email is sent.</p>
           <div role="status">
             {preview && <p>Local preview: {preview === 'approved' ? 'Approved' : 'Denied'} (not saved)</p>}

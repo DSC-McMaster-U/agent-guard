@@ -1,19 +1,19 @@
 .activity-list {
   width: 100%;
+  font-size: 0.875rem;
   border-collapse: collapse;
 }
 
 .activity-list th,
 .activity-list td {
-  padding: 0.5rem 0.75rem;
+  padding: 0.65rem 0.35rem;
   text-align: left;
   border-bottom: 1px solid #8884;
 }
 
 .activity-list th {
   font-size: 0.85rem;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  color: var(--muted);
 }
 
 .activity-filter {
@@ -24,20 +24,11 @@
 
 .activity-list button,
 .activity-filter button {
-  font: inherit;
-  padding: 0.25rem 0.75rem;
-  cursor: pointer;
+  white-space: nowrap;
 }
 
 .activity-filter button[aria-pressed='true'] {
   font-weight: 600;
-  outline: 2px solid #4a90e2;
-}
-
-.activity-list button:focus-visible,
-.activity-filter button:focus-visible {
-  outline: 2px solid #4a90e2;
-  outline-offset: 2px;
 }
 
 .activity-empty {

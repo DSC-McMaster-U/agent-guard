@@ -1,6 +1,14 @@
 :root {
   font-family: system-ui, 'Segoe UI', Roboto, sans-serif;
   color-scheme: light dark;
+  --surface: light-dark(#fff, #19232c);
+  --line: light-dark(#d6dfe4, #394b58);
+  --muted: light-dark(#506274, #b6c6d1);
+  --accent: light-dark(#086760, #80ded2);
+  --tint: light-dark(#e7f5f3, #193c3c);
+  color: light-dark(#192d3b, #eef5fa);
+  background: light-dark(#f4f7f9, #10181f);
+  line-height: 1.45;
 }
 
 body {
@@ -10,12 +18,59 @@ body {
 main {
   max-width: 960px;
   margin: 0 auto;
-  padding: 2rem 1rem;
+  padding: 1.5rem 1rem;
+}
+
+h1 {
+  margin: 0 0 1rem;
+  font-size: 1.65rem;
+  letter-spacing: -0.04em;
+}
+
+h2 {
+  font-size: 1.2rem;
+  letter-spacing: -0.02em;
 }
 
 section {
-  border: 1px solid #8884;
+  background: var(--surface);
+  border: 1px solid var(--line);
   border-radius: 8px;
   padding: 1rem;
   margin-bottom: 1rem;
+}
+
+button, input, textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  padding: 0.45rem 0.65rem;
+}
+
+input, textarea {
+  border-color: light-dark(#8796a3, #708493);
+}
+
+button {
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+button:enabled:hover, button[aria-pressed='true'] {
+  background: var(--tint);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.tool-call-form-note, .dashboard-notice, .approval-details-empty {
+  color: var(--muted);
+  font-size: 0.9rem;
 }

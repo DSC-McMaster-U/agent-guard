@@ -127,7 +127,14 @@ describe('successful responses', () => {
 })
 
 describe('malformed responses', () => {
+  it.each(['request_id', 'agent_id', 'tool'])('rejects a POST response with a mismatched %s', async (key) => {
+    fetchMock.mockResolvedValue(jsonResponse({ ...summary, [key]: 'different' }))
+    await expect(evaluateToolCall(request)).rejects.toMatchObject({ kind: 'malformed' })
+  })
+
   const malformed: Array<[string, unknown]> = [
+    ['allowed with pending review', { ...summary, approval_status: 'pending' }],
+    ['review required without status', { ...summary, decision: 'approval_required' }],
     ['unknown decision', { ...summary, decision: 'maybe' }],
     ['unknown approval status', { ...summary, approval_status: 'escalated' }],
     ['null arguments', { ...summary, arguments: null }],

@@ -85,7 +85,8 @@ export function isToolCallSummary(value: unknown): value is ToolCallSummary {
     isNonEmptyString(value.timestamp) &&
     !Number.isNaN(Date.parse(value.timestamp)) &&
     typeof value.approval_status === 'string' &&
-    (APPROVAL_STATUSES as readonly string[]).includes(value.approval_status)
+    (APPROVAL_STATUSES as readonly string[]).includes(value.approval_status) &&
+    (value.decision === 'approval_required') === (value.approval_status !== 'not_required')
   )
 }
 
@@ -173,7 +174,12 @@ export async function evaluateToolCall(
     body: JSON.stringify(request),
     signal,
   })
-  if (!isToolCallSummary(body)) {
+  if (
+    !isToolCallSummary(body) ||
+    body.request_id !== request.request_id ||
+    body.agent_id !== request.agent_id ||
+    body.tool !== request.tool
+  ) {
     throw new ToolCallApiError('malformed', 'AgentGuard returned an invalid tool call summary.')
   }
   return toSummary(body)

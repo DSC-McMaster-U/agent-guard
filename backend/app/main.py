@@ -1,6 +1,7 @@
 from datetime import datetime, timezone
 import psycopg
-from fastapi import Depends, FastAPI, HTTPException
+from fastapi import Depends, FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from fastapi.exceptions import RequestValidationError
 from psycopg import Connection
 from pydantic import ValidationError
@@ -13,6 +14,17 @@ from app.decision import combine_decision
 from app.security.prompt_injection import detect_prompt_injection
 
 app = FastAPI()
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_response(_request: Request, exc: RequestValidationError):
+    # Missing fields can include the entire submitted email in the input value.
+    details = [
+        {key: error[key] for key in ("type", "loc", "msg")}
+        for error in exc.errors()
+    ]
+    return JSONResponse(status_code=422, content={"detail": details})
+
 
 @app.get("/health")
 def get_health():
@@ -29,10 +41,10 @@ def create_tool_call(
         except ValidationError as exc:
             errors = [
                 {
-                    **{key: value for key, value in error.items() if key != "input"},
+                    **error,
                     "loc": ("body", "arguments") + tuple(error["loc"]),
                 }
-                for error in exc.errors()
+                for error in exc.errors(include_input=False)
             ]
             raise RequestValidationError(errors) from None
 

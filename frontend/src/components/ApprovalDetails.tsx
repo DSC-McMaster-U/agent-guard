@@ -87,12 +87,14 @@ function ApprovalDetails({ request, onDecision }: ApprovalDetailsProps) {
           <dt>Agent</dt>
           <dd>{request.agent_id}</dd>
         </dl>
-        <div className="approval-details-action">
-          <p>Would like to send an email</p>
-          <p>Recipient: {getString(request.arguments, 'recipient')}</p>
-          <p>Subject: {getString(request.arguments, 'subject')}</p>
-          <p className="approval-details-body">{getString(request.arguments, 'body')}</p>
-        </div>
+        {request.tool === 'email.send' && (
+          <div className="approval-details-action">
+            <p>Would like to send an email</p>
+            <p>Recipient: {getString(request.arguments, 'recipient')}</p>
+            <p>Subject: {getString(request.arguments, 'subject')}</p>
+            <p className="approval-details-body">{getString(request.arguments, 'body')}</p>
+          </div>
+        )}
       </section>
 
       <section className="approval-card approval-card-tools">

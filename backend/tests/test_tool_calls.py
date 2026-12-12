@@ -99,3 +99,5 @@ def test_missing_top_level_field_returns_422():
     response = client.post(URL, json=payload)
     assert response.status_code == 422
     assert response.json()["detail"][0]["loc"] == ["body", "request_id"]
+    assert "Report attached." not in response.text
+    assert all("input" not in error for error in response.json()["detail"])

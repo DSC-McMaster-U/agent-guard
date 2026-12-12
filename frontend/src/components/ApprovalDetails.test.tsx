@@ -31,6 +31,13 @@ const blocked: ToolCallSummary = {
 afterEach(cleanup)
 
 describe('ApprovalDetails', () => {
+  it('does not describe a blocked calendar call as an email', () => {
+    const request = { ...blocked, tool: 'calendar.delete', arguments: { event_id: '42' } }
+    render(<ApprovalDetails request={request} onDecision={vi.fn()} />)
+    expect(screen.getByText('calendar.delete')).toBeTruthy()
+    expect(screen.queryByText(/Would like to send an email|Recipient:/)).toBeNull()
+  })
+
   it('offers Approve and Deny for a pending request and reports the chosen action', async () => {
     const user = userEvent.setup()
     const onDecision = vi.fn()

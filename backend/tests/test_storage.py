@@ -1,9 +1,11 @@
 import os
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from uuid import uuid4
 
 import psycopg
 import pytest
+from psycopg import sql
 
 from app.schemas import ToolCallSummary
 from app.storage import DuplicateRequestError, list_summaries, save_summary
@@ -11,20 +13,23 @@ from app.storage import DuplicateRequestError, list_summaries, save_summary
 TEST_DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
 MIGRATION = Path(__file__).resolve().parents[1] / "migrations" / "001_tool_calls.sql"
 
-pytestmark = pytest.mark.skipif(
-    not TEST_DATABASE_URL, reason="TEST_DATABASE_URL is not set"
-)
+pytestmark = pytest.mark.skipif(not TEST_DATABASE_URL, reason="TEST_DATABASE_URL is not set")
 
 
 @pytest.fixture
 def connection():
+    schema = "storage_" + uuid4().hex
     with psycopg.connect(TEST_DATABASE_URL, autocommit=True) as setup:
-        if not setup.info.dbname.endswith("_test"):
-            pytest.fail("TEST_DATABASE_URL must name a database ending in _test.")
-        setup.execute(MIGRATION.read_text())
-        setup.execute("TRUNCATE tool_calls")
-    with psycopg.connect(TEST_DATABASE_URL) as connection:
-        yield connection
+        setup.execute(sql.SQL("CREATE SCHEMA {}").format(sql.Identifier(schema)))
+        try:
+            setup.execute(sql.SQL("SET search_path TO {}").format(sql.Identifier(schema)))
+            setup.execute(MIGRATION.read_text())
+            with psycopg.connect(
+                TEST_DATABASE_URL, options=f"-c search_path={schema}"
+            ) as connection:
+                yield connection
+        finally:
+            setup.execute(sql.SQL("DROP SCHEMA {} CASCADE").format(sql.Identifier(schema)))
 
 
 def make_summary(request_id, timestamp):

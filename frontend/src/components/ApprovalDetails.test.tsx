@@ -3,10 +3,11 @@ import { cleanup, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { ToolCallSummary } from '../types/toolCall'
+import type { Detail } from '../api/toolCalls'
 import ApprovalDetails from './ApprovalDetails'
 
-const pending: ToolCallSummary = {
+const pending: Detail = {
+  evaluation: null, reviewed_at: null, reviewer_id: null, simulated_at: null,
   request_id: 'req-pending',
   agent_id: 'assistant_1',
   tool: 'email.send',
@@ -17,9 +18,9 @@ const pending: ToolCallSummary = {
   approval_status: 'pending',
 }
 
-const approved: ToolCallSummary = { ...pending, request_id: 'req-approved', approval_status: 'approved' }
+const approved: Detail = { ...pending, request_id: 'req-approved', approval_status: 'approved' }
 
-const blocked: ToolCallSummary = {
+const blocked: Detail = {
   ...pending,
   request_id: 'req-block',
   arguments: { recipient: 'blocked@example.net', subject: 'Hello', body: 'Fictional body.' },
@@ -33,7 +34,7 @@ afterEach(cleanup)
 describe('ApprovalDetails', () => {
   it('does not describe a blocked calendar call as an email', () => {
     const request = { ...blocked, tool: 'calendar.delete', arguments: { event_id: '42' } }
-    render(<ApprovalDetails request={request} onDecision={vi.fn()} />)
+    render(<ApprovalDetails busy={false} request={request} onDecision={vi.fn()} />)
     expect(screen.getByText('calendar.delete')).toBeTruthy()
     expect(screen.queryByText(/Would like to send an email|Recipient:/)).toBeNull()
   })
@@ -41,7 +42,7 @@ describe('ApprovalDetails', () => {
   it('offers Approve and Deny for a pending request and reports the chosen action', async () => {
     const user = userEvent.setup()
     const onDecision = vi.fn()
-    render(<ApprovalDetails request={pending} onDecision={onDecision} />)
+    render(<ApprovalDetails busy={false} request={pending} onDecision={onDecision} />)
 
     expect(screen.getByRole('status').textContent).toBe('Pending approval')
     expect(screen.getByRole('button', { name: 'Deny' })).toBeTruthy()
@@ -49,7 +50,7 @@ describe('ApprovalDetails', () => {
     await user.click(screen.getByRole('button', { name: 'Approve' }))
 
     expect(onDecision).toHaveBeenCalledTimes(1)
-    expect(onDecision).toHaveBeenCalledWith('req-pending', 'approve')
+    expect(onDecision).toHaveBeenCalledWith('approve')
   })
 
   it.each([
@@ -57,10 +58,10 @@ describe('ApprovalDetails', () => {
     ['blocked', blocked, 'Blocked'],
   ])('shows no action buttons for an %s request', (_label, request, status) => {
     const onDecision = vi.fn()
-    render(<ApprovalDetails request={request} onDecision={onDecision} />)
+    render(<ApprovalDetails busy={false} request={request} onDecision={onDecision} />)
 
     expect(screen.getByRole('status').textContent).toBe(status)
-    expect(screen.queryAllByRole('button')).toEqual([])
+    expect(screen.queryByRole('button', { name: /^(Approve|Deny)$/ })).toBeNull()
     expect(onDecision).not.toHaveBeenCalled()
   })
 })

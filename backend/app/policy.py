@@ -1,5 +1,8 @@
 """Deterministic demo policy for proposed agent tool calls."""
 
+import os
+import re
+from hashlib import sha256
 from types import MappingProxyType
 from typing import Any, Literal, TypedDict
 
@@ -11,13 +14,41 @@ class PolicyResult(TypedDict):
     reason: str
 
 
-SUPPORTED_TOOLS = frozenset({"email.send"})
-AGENT_PERMISSIONS = MappingProxyType({
-    "assistant_2": frozenset({"email.send"}),
-    "support-assistant": frozenset({"email.send"}),
-})
+NOTES_ENABLED = os.getenv("AG_ENABLE_NOTES") == "1"
+SUPPORTED_TOOLS = frozenset({"email.send", "notes.create"} if NOTES_ENABLED else {"email.send"})
+AGENT_PERMISSIONS = MappingProxyType(
+    {
+        "assistant_2": SUPPORTED_TOOLS,
+        "support-assistant": frozenset({"email.send"}),
+    }
+)
 EMAIL_ARGUMENT_KEYS = frozenset({"recipient", "subject", "body"})
-DENIED_DOMAINS = frozenset({"example.net"})
+
+
+def configured_denials(value: str) -> frozenset[str]:
+    """Allow local operators to tighten the demo policy without removing its baseline."""
+    domains = {"example.net"}
+    for entry in value.split(","):
+        domain = entry.strip().lower()
+        if not domain:
+            continue
+        if (
+            len(domain) > 253
+            or "." not in domain
+            or not all(
+                re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?", part)
+                for part in domain.split(".")
+            )
+        ):
+            raise ValueError("AG_DENIED_DOMAINS must contain comma-separated ASCII domains")
+        domains.add(domain)
+    return frozenset(domains)
+
+
+DENIED_DOMAINS = configured_denials(os.getenv("AG_DENIED_DOMAINS", ""))
+POLICY_VERSION = (
+    "demo-email-v1-" + sha256(",".join(sorted(DENIED_DOMAINS)).encode()).hexdigest()[:12]
+)
 INTERNAL_DOMAINS = frozenset({"example.com"})
 
 
@@ -38,6 +69,13 @@ def evaluate_policy(agent_id: str, tool: str, arguments: Any) -> PolicyResult:
         return _block(f"Agent '{agent_id}' is not permitted to use '{tool}'.")
     if not isinstance(arguments, dict):
         return _block("Tool arguments must be an object.")
+    if tool == "notes.create":
+        if set(arguments) != {"subject", "body"}:
+            return _block("Invalid note arguments.")
+        return {
+            "decision": "approval_required",
+            "reason": "Saving a simulated shared note requires review.",
+        }
     unexpected = sorted(set(arguments) - EMAIL_ARGUMENT_KEYS)
     if unexpected:
         return _block(f"Unexpected email argument(s): {', '.join(unexpected)}.")

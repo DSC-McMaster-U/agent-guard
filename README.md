@@ -28,7 +28,27 @@
 
 
 <!-- ABOUT THE PROJECT -->
-New contributor? Follow [Start here](docs/getting-started.md). See the [dated implementation checkpoint](docs/sprints/sprint-3-checkpoint.md) for what currently runs.
+New contributor? Follow [Start here](docs/getting-started.md). See the [Sprint 3 checkpoint](docs/sprints/sprint-3-checkpoint.md) for historical context.
+
+## Run the dashboard
+
+Use Node 24, Python 3.14 with [backend dependencies](backend/README.md) installed and a dedicated local PostgreSQL database. Set `DATABASE_URL` for that database. For the default [local PostgreSQL](#local-postgresql) setup in Bash:
+
+```bash
+docker compose up -d --wait db
+export DATABASE_URL=postgresql://agentguard:agentguard_dev@127.0.0.1:5432/agentguard
+python backend/demo.py --seed
+```
+
+The last command builds the UI, applies both migrations and serves the dashboard and API at http://127.0.0.1:5173. It prints a private reviewer token for this run unless you already exported `AG_REVIEW_TOKEN`. Paste it into the sign-in form. Keep tokens out of screenshots, source control and shared logs. Omit `--seed` to skip the four fictional examples. Repeating the seed preserves prior reviews.
+
+1. Select **Pending** and open a request. Review the recipient, goal, policy and any detector findings.
+2. Approve or deny once. Reload to verify the stored result. **Outbox** lists simulations only.
+3. Choose **Simulate request** and try each example. Decisions appear in the dialog. The suspicious example includes a separate untrusted source.
+4. Search by recipient or subject. Counts cover all matching records across pages, grouped by final status. **Allowed** excludes human approvals.
+
+All data stays in this local demonstration. Use fictional messages only. There is no real delivery or live agent connection. See [API access and retention](backend/README.md#local-access-and-retention) and [browser tests](frontend/README.md#browser-tests).
+
 
 ## About The Project
 
@@ -217,13 +237,16 @@ Requires Docker with Docker Compose.
 
 ```bash
 cp .env.example .env
-docker compose up -d --build backend
+export AG_REVIEW_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+export AG_AGENT_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+docker compose up -d --build --wait backend
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U agentguard -d agentguard < backend/migrations/001_tool_calls.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U agentguard -d agentguard < backend/migrations/002_review.sql
 ```
 
 Then run `curl http://localhost:8000/health` and check that it returns `{"status":"ok"}`.
 
-Apply migration 001 once to the local database. It creates the `tool_calls` table and does not drop tables or data; see [backend/migrations/README.md](backend/migrations/README.md).
+Check `/ready` after applying migrations 001 and 002. API calls require a bearer token. For migration details, see [backend/migrations/README.md](backend/migrations/README.md).
 
 | Command | What it does |
 | --- | --- |

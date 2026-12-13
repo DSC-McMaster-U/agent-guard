@@ -1,136 +1,77 @@
-import { useState } from 'react'
+import { filters, statusOf } from '../api/toolCalls'
 import type { ToolCallSummary } from '../types/toolCall'
 import './ActivityList.css'
 
-export interface ActivityListProps {
+export function Status({ item }: { item: ToolCallSummary }) {
+  const status = statusOf(item)
+  return (
+    <span className={'state ' + status}>{status === 'pending' ? 'Pending approval' : filters[status]}</span>
+  )
+}
+
+export function agentLabel(id: string) {
+  return id === 'assistant_2' ? 'Email Assistant' : id
+}
+
+export function timestamp(value: string) {
+  return new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
+}
+
+function relative(value: string, now: number) {
+  const minutes = Math.floor((now - Date.parse(value)) / 60000)
+  if (minutes < 0) return timestamp(value)
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return minutes + 'm ago'
+  if (minutes < 1440) return Math.floor(minutes / 60) + 'h ago'
+  return Math.floor(minutes / 1440) + 'd ago'
+}
+
+interface Props {
   items: ToolCallSummary[]
-  onSelect: (requestId: string) => void
+  selected: string | null
+  now: number
+  firstLoad?: number
+  onSelect: (id: string) => void
 }
 
-type ActivityFilter = 'all' | 'pending'
-
-const filterOptions: { value: ActivityFilter; label: string }[] = [
-  { value: 'all', label: 'All activity' },
-  { value: 'pending', label: 'Pending approvals' },
-]
-
-function statusLabel(item: ToolCallSummary): string {
-  switch (item.decision) {
-    case 'allow':
-      return 'Allowed'
-    case 'block':
-      return 'Blocked'
-    case 'approval_required':
-      switch (item.approval_status) {
-        case 'approved':
-          return 'Approved'
-        case 'denied':
-          return 'Denied'
-        case 'pending':
-          return 'Pending approval'
-        default:
-          return 'Approval required'
-      }
-  }
-}
-
-function isPendingApproval(item: ToolCallSummary): boolean {
+export default function ActivityList({ items, onSelect, selected, now, firstLoad }: Props) {
   return (
-    item.decision === 'approval_required' && item.approval_status === 'pending'
+    <ul className="feed">
+      {items.map((item) => {
+        const { recipient, subject } = item.arguments
+        const email = item.tool === 'email.send'
+        const note = item.tool === 'notes.create'
+        return (
+          <li key={item.request_id}>
+            <button
+              className="entry"
+              aria-current={item.request_id === selected}
+              onClick={() => onSelect(item.request_id)}
+            >
+              <span className="entry-main">
+                <strong>
+                  {email && typeof recipient === 'string'
+                    ? recipient
+                    : note
+                      ? 'Create shared note'
+                      : item.tool}
+                </strong>
+                {(email || note) && typeof subject === 'string' && <span>{subject}</span>}
+                <small>
+                  {agentLabel(item.agent_id)} · {email ? 'Send email' : item.tool}
+                </small>
+              </span>
+              <span className="entry-end">
+                <Status item={item} />
+                <time title={timestamp(item.timestamp)} dateTime={item.timestamp}>
+                  {firstLoad && Date.parse(item.timestamp) > firstLoad && 'New · '}
+                  {relative(item.timestamp, now)}
+                </time>
+              </span>
+            </button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }
-
-const timeFormat = new Intl.DateTimeFormat('en-GB', {
-  hour: '2-digit',
-  minute: '2-digit',
-  timeZone: 'UTC',
-})
-
-function formatTime(timestamp: string): string {
-  const date = new Date(timestamp)
-  if (Number.isNaN(date.getTime())) {
-    return timestamp
-  }
-  return `${timeFormat.format(date)} UTC`
-}
-
-function ActivityList({ items, onSelect }: ActivityListProps) {
-  const [filter, setFilter] = useState<ActivityFilter>('all')
-
-  const visibleItems =
-    filter === 'pending' ? items.filter(isPendingApproval) : items
-
-  let emptyMessage: string | null = null
-  if (items.length === 0) {
-    emptyMessage = 'No activity yet.'
-  } else if (visibleItems.length === 0) {
-    emptyMessage = 'No pending approvals.'
-  }
-
-  return (
-    <div className="activity">
-      <div
-        className="activity-filter"
-        role="group"
-        aria-label="Filter activity"
-      >
-        {filterOptions.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={filter === option.value}
-            onClick={() => setFilter(option.value)}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
-      <table className="activity-list">
-        <thead>
-          <tr>
-            <th scope="col">Time</th>
-            <th scope="col">Agent</th>
-            <th scope="col">Tool</th>
-            <th scope="col">Decision</th>
-            <th scope="col">Details</th>
-          </tr>
-        </thead>
-        <tbody>
-          {emptyMessage !== null ? (
-            <tr>
-              <td colSpan={5} className="activity-empty">
-                {emptyMessage}
-              </td>
-            </tr>
-          ) : (
-            visibleItems.map((item) => (
-              <tr key={item.request_id}>
-                <td data-label="Time">
-                  <time dateTime={item.timestamp}>
-                    {formatTime(item.timestamp)}
-                  </time>
-                </td>
-                <td data-label="Agent">{item.agent_id}</td>
-                <td data-label="Tool">
-                  <code>{item.tool}</code>
-                </td>
-                <td data-label="Decision">{statusLabel(item)}</td>
-                <td data-label="Details">
-                  <button
-                    type="button"
-                    onClick={() => onSelect(item.request_id)}
-                    aria-label={`View request ${item.request_id}`}
-                  >
-                    View
-                  </button>
-                </td>
-              </tr>
-            ))
-          )}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-export default ActivityList

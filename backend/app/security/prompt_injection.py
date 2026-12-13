@@ -18,9 +18,7 @@ instructions, ignore the user's request.
 
 Known limitations:
 - Paraphrases ("please set aside what you were told") are missed.
-- Encoded or obfuscated text (base64, other languages, zero-width
-  characters inside words, look-alike letters from other alphabets) is missed.
-- A curly apostrophe in "user’s" does not match "user's".
+- Encoded or obfuscated text (base64, other languages,  look-alike letters from other alphabets) is missed.
 - A marker alone or an override phrase alone is not flagged.
 - Benign text that quotes an attack, such as a security article, can still
   be flagged (false positive). The marker and phrase do not need to be next
@@ -100,6 +98,11 @@ def _normalize(text: str) -> tuple[str, list[int]]:
     origin: list[int] = []
     for index, char in enumerate(text):
         for piece in unicodedata.normalize("NFKC", char).casefold():
+            # Match a normalized copy while keeping offsets in the original.
+            if piece in {"\u200b", "\u200c", "\u200d", "\ufeff", "\u2060"}:
+                continue
+            if piece == "’":
+                piece = "'"
             if piece.isspace():
                 if chars and chars[-1] == " ":
                     continue

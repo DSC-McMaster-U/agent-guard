@@ -2,7 +2,7 @@
 
 Internal only, not an authorization check: the caller must pass a final decision
 the server produced (``combine_decision``), never a value taken from the request.
-No HTTP route invokes this module yet.
+Only authorized simulated deliveries enter the local outbox.
 """
 
 from typing import Any

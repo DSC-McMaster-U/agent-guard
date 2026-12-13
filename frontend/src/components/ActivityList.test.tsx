@@ -39,38 +39,28 @@ const approved = summary({
   approval_status: 'approved',
 })
 
-function visibleRequestIds(): string[] {
-  return screen
-    .queryAllByRole('button', { name: /^View request / })
-    .map((button) => button.getAttribute('aria-label')!.replace('View request ', ''))
-}
-
 afterEach(cleanup)
 
 describe('ActivityList', () => {
-  it('shows every request until the pending filter is chosen', async () => {
-    const user = userEvent.setup()
-    render(<ActivityList items={[allowed, blocked, pending, approved]} onSelect={vi.fn()} />)
-
-    expect(visibleRequestIds()).toEqual(['req-allow', 'req-block', 'req-pending', 'req-approved'])
-
-    await user.click(screen.getByRole('button', { name: 'Pending approvals' }))
-
-    expect(screen.getByRole('button', { name: 'Pending approvals' }).getAttribute('aria-pressed')).toBe('true')
-    expect(visibleRequestIds()).toEqual(['req-pending'])
-  })
-
-  it('drops a request from the pending filter once it is rerendered as approved', async () => {
+  it('makes the entire row actionable and identifies the current request', async () => {
     const user = userEvent.setup()
     const onSelect = vi.fn()
-    const { rerender } = render(<ActivityList items={[allowed, pending]} onSelect={onSelect} />)
+    render(<ActivityList now={Date.now()} selected={pending.request_id}
+      items={[allowed, blocked, pending, approved]} onSelect={onSelect} />)
+    const buttons = screen.getAllByRole('button')
+    expect(buttons).toHaveLength(4)
+    expect(buttons[2].getAttribute('aria-current')).toBe('true')
+    expect(buttons[2].textContent).toContain('Pending approval')
+    await user.click(buttons[2])
+    expect(onSelect).toHaveBeenCalledWith(pending.request_id)
+    expect(screen.getByText('Approved')).toBeTruthy()
+  })
 
-    await user.click(screen.getByRole('button', { name: 'Pending approvals' }))
-    expect(visibleRequestIds()).toEqual(['req-pending'])
-
-    rerender(<ActivityList items={[allowed, { ...pending, approval_status: 'approved' }]} onSelect={onSelect} />)
-
-    expect(visibleRequestIds()).toEqual([])
-    expect(screen.getByText('No pending approvals.')).toBeTruthy()
+  it('shows the recipient and subject with an exact timestamp', () => {
+    render(<ActivityList selected={null} now={Date.parse(allowed.timestamp) + 120000}
+      items={[allowed]} onSelect={vi.fn()} />)
+    expect(screen.getByText('teammate@example.com')).toBeTruthy()
+    expect(screen.getByText('Hi')).toBeTruthy()
+    expect(screen.getByText('2m ago').getAttribute('datetime')).toBe(allowed.timestamp)
   })
 })

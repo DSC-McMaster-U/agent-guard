@@ -19,6 +19,10 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-agentguard}:${POSTGRES_PASSWORD:-agentguard_dev}@db:5432/${POSTGRES_DB:-agentguard}
+      AG_REVIEW_TOKEN: ${AG_REVIEW_TOKEN:-}
+      AG_AGENT_TOKEN: ${AG_AGENT_TOKEN:-}
+      AG_DENIED_DOMAINS: ${AG_DENIED_DOMAINS:-}
+      AG_ENABLE_NOTES: ${AG_ENABLE_NOTES:-0}
     depends_on:
       db:
         condition: service_healthy

@@ -1,24 +1,28 @@
 // @vitest-environment jsdom
 import { StrictMode } from 'react'
-import { act, cleanup, render, screen, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, expect, it, vi } from 'vitest'
-
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App'
-import { evaluateToolCall, getRecentToolCalls, ToolCallApiError } from './api/toolCalls'
-import type { ToolCallSummary } from './types/toolCall'
+import * as api from './api/toolCalls'
 
-vi.mock(import('./api/toolCalls'), async (importOriginal) => ({
-  ...await importOriginal(),
+vi.mock(import('./api/toolCalls'), async (original) => ({
+  ...(await original()),
+  getActivity: vi.fn(),
+  getDetail: vi.fn(),
+  reviewRequest: vi.fn(),
   evaluateToolCall: vi.fn(),
-  getRecentToolCalls: vi.fn(),
 }))
 
-const history = vi.mocked(getRecentToolCalls)
-const evaluate = vi.mocked(evaluateToolCall)
-
-const pending: ToolCallSummary = {
-  request_id: 'external-request',
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  const promise = new Promise<T>((accept) => {
+    resolve = accept
+  })
+  return { promise, resolve }
+}
+const pending: api.Detail = {
+  request_id: 'external',
   agent_id: 'assistant_2',
   tool: 'email.send',
   arguments: { recipient: 'partner@example.org', subject: 'Update', body: 'Project update' },
@@ -26,159 +30,153 @@ const pending: ToolCallSummary = {
   approval_status: 'pending',
   reason: 'External recipient requires review.',
   timestamp: '2026-12-01T12:00:00Z',
+  evaluation: null,
+  reviewer_id: null,
+  reviewed_at: null,
+  simulated_at: null,
 }
-
-function deferred<T>() {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>((accept) => { resolve = accept })
-  return { promise, resolve }
+const empty: api.Activity = {
+  items: [],
+  agents: [],
+  counts: { all: 0, allow: 0, block: 0, pending: 0, approved: 0, denied: 0, outbox: 0 },
 }
+const activity = { ...empty, items: [pending], counts: { ...empty.counts, pending: 1, all: 1 } }
+const history = vi.mocked(api.getActivity)
+const evaluate = vi.mocked(api.evaluateToolCall)
+const button = (name: string | RegExp) => screen.getByRole('button', { name })
+const view = () => screen.findByRole('button', { name: /^partner@example.org/ })
+const failed = new api.ToolCallApiError('unavailable', 'Unavailable', 503)
 
-function refreshButton() {
-  return screen.getByRole<HTMLButtonElement>('button', { name: 'Refresh activity' })
-}
-
+beforeEach(() => {
+  sessionStorage.setItem('agentguard-reviewer', 'test')
+  history.mockResolvedValue(activity)
+  vi.mocked(api.getDetail).mockResolvedValue(pending)
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false
+  }
+})
 afterEach(() => {
   cleanup()
+  sessionStorage.clear()
   vi.resetAllMocks()
-  vi.unstubAllGlobals()
 })
 
-it('shows loading until an empty history response arrives', async () => {
-  const first = deferred<ToolCallSummary[]>()
+it('waits for history and suggests a simulator example when empty', async () => {
+  const first = deferred<api.Activity>()
   history.mockReturnValueOnce(first.promise)
   render(<App />)
-
-  expect(screen.getByText('Loading activity history…')).toBeTruthy()
-  expect(refreshButton().disabled).toBe(true)
-  expect(screen.queryByRole('table')).toBeNull()
-
-  first.resolve([])
-  expect(await screen.findByText('No activity yet.')).toBeTruthy()
-  expect(refreshButton().disabled).toBe(false)
-  expect(screen.queryByText('Loading activity history…')).toBeNull()
+  expect(screen.getByText('Loading activity…')).toBeTruthy()
+  expect(button('Refresh').hasAttribute('disabled')).toBe(true)
+  first.resolve(empty)
+  expect(await screen.findByText(/No activity yet/)).toBeTruthy()
 })
 
-it.each([405, 503])('shows HTTP %i without fallback rows and retries successfully', async (status) => {
-  const retry = deferred<ToolCallSummary[]>()
-  history.mockRejectedValueOnce(new ToolCallApiError(status === 405 ? 'http' : 'unavailable', 'History error', status))
-    .mockReturnValueOnce(retry.promise)
-  const user = userEvent.setup()
+it.each([405, 503])('retries an HTTP %i history failure without fallback rows', async (status) => {
+  history.mockRejectedValueOnce(new api.ToolCallApiError('http', 'Unavailable', status))
   render(<App />)
-
-  expect((await screen.findByRole('alert')).textContent).toContain(`HTTP ${status}`)
-  expect(screen.queryByRole('table')).toBeNull()
-  await user.click(refreshButton())
-  expect(screen.queryByRole('alert')).toBeNull()
-  expect(refreshButton().disabled).toBe(true)
-
-  retry.resolve([pending])
-  expect(await screen.findByRole('button', { name: 'View request external-request' })).toBeTruthy()
-  expect(history).toHaveBeenCalledTimes(2)
+  await screen.findByRole('alert')
+  expect(screen.queryByText(/No activity yet/)).toBeNull()
+  await userEvent.click(button('Retry'))
+  expect(await view()).toBeTruthy()
 })
 
-it('moves keyboard focus to the details each time a request is opened', async () => {
-  history.mockResolvedValueOnce([pending])
+it('does not show an empty message after a failed refresh', async () => {
+  history.mockResolvedValueOnce(empty).mockRejectedValueOnce(failed)
+  render(<App />)
+  await screen.findByText(/No activity yet/)
+  await userEvent.click(button('Refresh'))
+  await screen.findByRole('alert')
+  expect(screen.queryByText(/No activity yet/)).toBeNull()
+})
+
+it('preserves the last successful activity and selection on refresh failure', async () => {
+  render(<App />)
+  await userEvent.click(await view())
+  history.mockRejectedValueOnce(failed)
+  await userEvent.click(button('Refresh'))
+  expect((await screen.findByRole('alert')).textContent).toContain('last successful')
+  expect((await view()).getAttribute('aria-current')).toBe('true')
+  expect(screen.getByText(pending.reason)).toBeTruthy()
+})
+
+it('opens a request by keyboard and returns focus to the same row', async () => {
   const user = userEvent.setup()
   render(<App />)
-  const view = await screen.findByRole('button', { name: 'View request external-request' })
-  const heading = screen.getByRole('heading', { name: 'Approvals' })
-  view.focus()
+  const row = await view()
+  row.focus()
   await user.keyboard('{Enter}')
-  expect(document.activeElement).toBe(heading)
-  await user.tab()
-  expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Approve' }))
-  await user.click(view)
-  expect(document.activeElement).toBe(heading)
+  await waitFor(() => expect(document.activeElement).toBe(screen.getByText('Request details')))
+  await user.click(button('Back to activity'))
+  expect(document.activeElement).toBe(row)
 })
 
-it('retains loaded rows and the selection when a refresh fails', async () => {
-  history.mockResolvedValueOnce([pending])
-    .mockRejectedValueOnce(new ToolCallApiError('unavailable', 'Unavailable', 503))
-  const user = userEvent.setup()
-  render(<App />)
-  await user.click(await screen.findByRole('button', { name: 'View request external-request' }))
-  await user.click(refreshButton())
-
-  expect((await screen.findByRole('alert')).textContent).toMatch(/503.*last known activity/i)
-  expect(screen.getByRole('cell', { name: 'Pending approval' })).toBeTruthy()
-  expect(screen.getByRole('heading', { name: `Reason: ${pending.reason}` })).toBeTruthy()
-})
-
-it('submits once, selects the result, and keeps it over a later-arriving stale history snapshot', async () => {
-  const first = deferred<ToolCallSummary[]>()
-  const post = deferred<ToolCallSummary>()
+it('submits once, shows the result immediately and ignores older history', async () => {
+  const first = deferred<api.Activity>()
+  const post = deferred<api.Detail>()
   history.mockReturnValueOnce(first.promise)
   evaluate.mockReturnValueOnce(post.promise)
-  const user = userEvent.setup()
   render(<App />)
-  await user.click(screen.getByRole('button', { name: /^External:/ }))
-  const submit = screen.getByRole<HTMLButtonElement>('button', { name: 'Evaluate email' })
-
-  // Deliver both events in one batch, before React commits the form's busy prop.
+  await userEvent.click(button(/Simulate request/))
+  await userEvent.click(button(/^External recipient:/))
+  const form = (button('Evaluate email') as HTMLButtonElement).form!
   act(() => {
-    submit.form!.requestSubmit()
-    submit.form!.requestSubmit()
+    form.requestSubmit()
+    form.requestSubmit()
   })
   expect(evaluate).toHaveBeenCalledTimes(1)
-  const saved = { ...pending, request_id: evaluate.mock.calls[0][0].request_id }
-  post.resolve(saved)
-  expect(await screen.findByRole('heading', { name: `Reason: ${saved.reason}` })).toBeTruthy()
-
-  await act(async () => first.resolve([{ ...saved, reason: 'Older snapshot' }]))
-  expect(screen.getAllByRole('button', { name: `View request ${saved.request_id}` })).toHaveLength(1)
-  expect(screen.getByRole('heading', { name: `Reason: ${saved.reason}` })).toBeTruthy()
+  post.resolve(pending)
+  await screen.findByText('Evaluation complete')
+  await act(async () => first.resolve(empty))
+  expect(within(screen.getByRole('dialog')).getByText(pending.reason)).toBeTruthy()
+  expect(await view()).toBeTruthy()
 })
 
-it('preserves the previous submission and form values after a failed POST', async () => {
-  history.mockResolvedValueOnce([])
-  evaluate.mockResolvedValueOnce(pending)
-    .mockRejectedValueOnce(new ToolCallApiError('unavailable', 'Database unavailable', 503))
-  const user = userEvent.setup()
+it('keeps the form and previous activity on a failed POST and clears errors on edit', async () => {
+  evaluate.mockRejectedValueOnce(failed)
   render(<App />)
-  await screen.findByText('No activity yet.')
-  await user.click(screen.getByRole('button', { name: /^External:/ }))
-  await user.click(screen.getByRole('button', { name: 'Evaluate email' }))
-  await screen.findByRole('heading', { name: `Reason: ${pending.reason}` })
-  await user.click(screen.getByRole('button', { name: /^Internal:/ }))
-  await user.click(screen.getByRole('button', { name: 'Evaluate email' }))
-
-  expect((await screen.findByRole('alert')).textContent).toMatch(/Policy evaluation failed.*Database unavailable/)
-  expect(screen.getByRole('button', { name: 'View request external-request' })).toBeTruthy()
-  expect(screen.getByRole('heading', { name: `Reason: ${pending.reason}` })).toBeTruthy()
-  expect(screen.getByLabelText<HTMLInputElement>('Recipient email').value).toBe('teammate@example.com')
+  await view()
+  await userEvent.click(button(/Simulate request/))
+  await userEvent.click(button(/^Safe internal email:/))
+  await userEvent.click(button('Evaluate email'))
+  expect((await screen.findByRole('alert')).textContent).toContain('Unavailable')
+  const input = screen.getByLabelText<HTMLInputElement>('Recipient email')
+  expect(input.value).toBe('teammate@example.com')
+  await userEvent.clear(input)
+  expect(screen.queryByRole('alert')).toBeNull()
+  expect(await view()).toBeTruthy()
 })
 
-it.each([['Approve', 'Approved'], ['Deny', 'Denied']])('keeps %s local until a saved review is fetched', async (action, label) => {
-  history.mockResolvedValueOnce([pending]).mockResolvedValueOnce([{ ...pending, approval_status: 'denied' }])
-  const network = vi.fn()
-  vi.stubGlobal('fetch', network)
-  const user = userEvent.setup()
+it.each(['approve', 'deny'] as const)('persists %s and refreshes the pending queue', async (action) => {
+  const saved = {
+    ...pending,
+    approval_status: action === 'approve' ? ('approved' as const) : ('denied' as const),
+  }
+  vi.mocked(api.reviewRequest).mockResolvedValueOnce(saved)
   render(<App />)
-  await user.click(await screen.findByRole('button', { name: 'View request external-request' }))
-  await user.click(screen.getByRole('button', { name: action }))
-
-  expect(screen.getByText(`Local preview: ${label} (not saved)`)).toBeTruthy()
-  expect(within(screen.getByRole('table')).getByText('Pending approval')).toBeTruthy()
-  expect(history).toHaveBeenCalledTimes(1)
-  expect(evaluate).not.toHaveBeenCalled()
-  expect(network).not.toHaveBeenCalled()
-
-  await user.click(refreshButton())
-  expect(await screen.findByText('A reviewer denied this request.')).toBeTruthy()
-  expect(screen.queryByText(/Local preview:/)).toBeNull()
-  expect(screen.getByRole('cell', { name: 'Denied' })).toBeTruthy()
+  await userEvent.click(await view())
+  await userEvent.click(button(/^Pending 1/))
+  expect(history.mock.calls.at(-1)?.[0].status).toBe('pending')
+  history.mockResolvedValue(empty)
+  vi.mocked(api.getDetail).mockResolvedValue(saved)
+  await userEvent.click(button(action === 'approve' ? 'Approve' : 'Deny'))
+  expect(api.reviewRequest).toHaveBeenCalledWith('external', action)
+  await screen.findByText(/No matches/)
+  expect(screen.queryByRole('button', { name: 'Approve' })).toBeNull()
 })
 
-it('ignores an aborted history request that finishes after the active one', async () => {
-  const stale = deferred<ToolCallSummary[]>()
-  history.mockReturnValueOnce(stale.promise).mockResolvedValueOnce([pending])
-  // StrictMode restarts the mount effect on the same App state.
-  render(<StrictMode><App /></StrictMode>)
-  await screen.findByRole('button', { name: 'View request external-request' })
-  expect(history.mock.calls[0][0]?.aborted).toBe(true)
-
-  await act(async () => stale.resolve([]))
-  expect(screen.getByRole('button', { name: 'View request external-request' })).toBeTruthy()
-  expect(screen.queryByText('No activity yet.')).toBeNull()
+it('ignores an aborted StrictMode request that finishes late', async () => {
+  const old = deferred<api.Activity>()
+  history.mockReturnValueOnce(old.promise)
+  render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  )
+  await view()
+  expect(history.mock.calls[0][1].aborted).toBe(true)
+  await act(async () => old.resolve(empty))
+  expect(await view()).toBeTruthy()
 })

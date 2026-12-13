@@ -1,126 +1,153 @@
-import { useEffect, useRef } from 'react'
-import type { ToolCallSummary } from '../types/toolCall'
+import { useState } from 'react'
+import type { Detail } from '../api/toolCalls'
+import { Status, agentLabel, timestamp } from './ActivityList'
 import './ApprovalDetails.css'
 
 export type ApprovalAction = 'approve' | 'deny'
-
-interface ApprovalDetailsProps {
-  request: ToolCallSummary | null
-  onDecision: (requestId: string, action: ApprovalAction) => void
+interface Props {
+  request: Detail
+  busy: boolean
+  stale?: boolean
+  onDecision: (action: ApprovalAction) => void
 }
 
-function getString(args: Record<string, unknown>, key: string): string {
-  const value = args[key]
-  return typeof value === 'string' && value !== '' ? value : '—'
-}
-
-function formatTimestamp(timestamp: string): string {
-  const date = new Date(timestamp)
-  if (Number.isNaN(date.getTime())) return timestamp
-  return `${date.toISOString().slice(0, 16).replace('T', ' ')} UTC`
-}
-
-function statusText(request: ToolCallSummary): string {
-  if (request.decision === 'allow') return 'Allowed'
-  if (request.decision === 'block') return 'Blocked'
-  switch (request.approval_status) {
-    case 'pending':
-      return 'Pending approval'
-    case 'approved':
-      return 'Approved'
-    case 'denied':
-      return 'Denied'
-    default:
-      return 'Approval not required'
-  }
-}
-
-function resultText(request: ToolCallSummary): string | null {
-  if (request.decision === 'allow') return 'Policy allowed this request; no review was needed.'
-  if (request.decision === 'block') return 'Policy blocked this request; it cannot be approved.'
-  if (request.approval_status === 'approved') return 'A reviewer approved this request.'
-  if (request.approval_status === 'denied') return 'A reviewer denied this request.'
-  return null
-}
-
-function ApprovalDetails({ request, onDecision }: ApprovalDetailsProps) {
-  const statusRef = useRef<HTMLParagraphElement>(null)
-  const decidedRequestId = useRef<string | null>(null)
-
-  const requestId = request?.request_id
-  const approvalStatus = request?.approval_status
-
-  // The action buttons disappear once a decision lands, so move keyboard focus
-  // to the status instead of letting it fall back to the page body.
-  useEffect(() => {
-    if (decidedRequestId.current !== null && decidedRequestId.current === requestId && approvalStatus !== 'pending') {
-      statusRef.current?.focus()
+export default function ApprovalDetails({ request, busy, stale, onDecision }: Props) {
+  const [copy, setCopy] = useState('Copy ID')
+  const { evaluation, arguments: args, approval_status: status } = request
+  const body = typeof args.body === 'string' ? args.body : ''
+  async function copyId() {
+    try {
+      await navigator.clipboard.writeText(request.request_id)
+      setCopy('Copied')
+    } catch {
+      setCopy('Select the ID to copy manually')
     }
-    decidedRequestId.current = null
-  }, [requestId, approvalStatus])
-
-  if (request === null) {
-    return <p className="approval-details-empty">Select a request</p>
   }
-
-  const canDecide =
-    request.decision === 'approval_required' && request.approval_status === 'pending'
-  const result = resultText(request)
-
-  function decide(action: ApprovalAction) {
-    if (request === null) return
-    decidedRequestId.current = request.request_id
-    onDecision(request.request_id, action)
-  }
-
   return (
-    <div className="approval-details" role="group" aria-labelledby="approval-details-reason">
-      <section className="approval-card approval-card-request">
-        <h3 id="approval-details-reason">Reason: {request.reason}</h3>
-        <dl className="approval-details-meta">
-          <dt>Request ID</dt>
-          <dd>{request.request_id}</dd>
-          <dt>Time</dt>
-          <dd>
-            <time dateTime={request.timestamp}>{formatTimestamp(request.timestamp)}</time>
-          </dd>
-          <dt>Agent</dt>
-          <dd>{request.agent_id}</dd>
-        </dl>
-        <div className="approval-details-action">
-          <p>Would like to send an email</p>
-          <p>Recipient: {getString(request.arguments, 'recipient')}</p>
-          <p>Subject: {getString(request.arguments, 'subject')}</p>
-          <p className="approval-details-body">{getString(request.arguments, 'body')}</p>
+    <>
+      <div role="status">
+        <Status item={request} />
+      </div>
+      <p className="reason">{request.reason}</p>
+      <dl>
+        <dt>Agent</dt>
+        <dd>{agentLabel(request.agent_id)}</dd>
+        {evaluation && (
+          <>
+            <dt>Action</dt>
+            <dd>
+              <code>{request.tool}</code>
+            </dd>
+            <dt>Goal</dt>
+            <dd>{evaluation.goal}</dd>
+          </>
+        )}
+        {request.tool === 'email.send' ? (
+          <>
+            <dt>Recipient</dt>
+            <dd>{String(args.recipient ?? '—')}</dd>
+            <dt>Subject</dt>
+            <dd>{String(args.subject ?? '—')}</dd>
+          </>
+        ) : request.tool === 'notes.create' ? (
+          <>
+            <dt>Note</dt>
+            <dd>{String(args.subject ?? '—')}</dd>
+          </>
+        ) : (
+          <>
+            <dt>Tool</dt>
+            <dd>{request.tool}</dd>
+          </>
+        )}
+      </dl>
+      {body &&
+        ['email.send', 'notes.create'].includes(request.tool) &&
+        (body.length > 240 || body.split('\n').length > 5 ? (
+          <details>
+            <summary>Read full message</summary>
+            <p className="body">{body}</p>
+          </details>
+        ) : (
+          <p className="body">{body}</p>
+        ))}
+      {evaluation && (
+        <div className="checks">
+          <h3>Decision trace</h3>
+          <ol className="trace">
+            <li>
+              <strong>Policy</strong>
+              <p>{evaluation.policy_reason}</p>
+            </li>
+            <li>
+              <strong>Source inspection</strong>
+              {!evaluation.source ? (
+                <p>No source text supplied for detection.</p>
+              ) : evaluation.findings.length ? (
+                evaluation.findings.map((f) => (
+                  <p className="warning" key={f.category}>
+                    {f.severity.toUpperCase()} · Possible prompt injection in{' '}
+                    {evaluation.source?.replaceAll('_', ' ')}. A role marker and override phrase appeared
+                    together.
+                  </p>
+                ))
+              ) : (
+                <p>No matching instruction pattern in the source text.</p>
+              )}
+            </li>
+            <li>
+              <strong>Gateway decision</strong>
+              <p>
+                {request.decision === 'approval_required'
+                  ? 'Human review required'
+                  : request.decision === 'block'
+                    ? 'Execution blocked'
+                    : 'Execution allowed'}
+              </p>
+            </li>
+          </ol>
         </div>
-      </section>
-
-      <section className="approval-card approval-card-tools">
-        <p>Tools:</p>
-        <p className="approval-details-tool">{request.tool}</p>
-      </section>
-
-      <section className="approval-card approval-card-decision">
-        {canDecide && <h3 className="approval-details-prompt">Approve?</h3>}
-        <p ref={statusRef} className="approval-details-status" role="status" tabIndex={-1}>
-          {statusText(request)}
-        </p>
-        {result !== null && <p className="approval-details-result">{result}</p>}
-        {canDecide && (
-          <div className="approval-details-actions">
-            <button type="button" onClick={() => decide('approve')}>
+      )}
+      {status === 'pending' && (
+        <div className="review">
+          <p>
+            Approval saves this simulation to the local outbox. Denial stops the request. Both decisions are
+            final.
+          </p>
+          <div className="actions">
+            <button className="primary" disabled={busy || stale} onClick={() => onDecision('approve')}>
               Approve
             </button>
-            <button type="button" onClick={() => decide('deny')}>
+            <button className="danger" disabled={busy || stale} onClick={() => onDecision('deny')}>
               Deny
             </button>
+            {busy && <span role="status">Saving…</span>}
           </div>
+        </div>
+      )}
+      <h3>Request history</h3>
+      <ol className="timeline">
+        <li>Evaluated · {timestamp(request.timestamp)}</li>
+        {request.reviewed_at && (
+          <li>
+            {status === 'approved' ? 'Approved' : 'Denied'} by {request.reviewer_id} ·{' '}
+            {timestamp(request.reviewed_at)}
+          </li>
         )}
-      </section>
-
-      <p className="approval-details-note">Simulated request — no email is sent.</p>
-    </div>
+        {request.simulated_at && <li>Simulated in local outbox · {timestamp(request.simulated_at)}</li>}
+      </ol>
+      <details>
+        <summary>Technical details</summary>
+        <p>
+          {request.tool} · {request.agent_id}
+        </p>
+        {evaluation && (
+          <p>
+            {evaluation.policy} {evaluation.rule} · Submitted by {evaluation.actor}
+          </p>
+        )}
+        <code>{request.request_id}</code> <button onClick={copyId}>{copy}</button>
+      </details>
+    </>
   )
 }
-
-export default ApprovalDetails

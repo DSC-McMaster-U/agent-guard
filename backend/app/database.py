@@ -11,7 +11,7 @@ def get_database_url() -> str:
 def get_connection():
     database_url = get_database_url()
     try:
-        connection = psycopg.connect(database_url)
+        connection = psycopg.connect(database_url, connect_timeout=5)
     except psycopg.Error:
         raise HTTPException(status_code=503, detail="Database unavailable") from None
     try:

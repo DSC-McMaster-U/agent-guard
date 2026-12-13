@@ -6,6 +6,9 @@ import {
   ToolCallApiError,
   evaluateToolCall,
   getRecentToolCalls,
+  getDetail,
+  reviewRequest,
+  getActivity,
   type ToolCallApiErrorKind,
   type ToolCallRequest,
 } from './toolCalls'
@@ -127,7 +130,14 @@ describe('successful responses', () => {
 })
 
 describe('malformed responses', () => {
+  it.each(['request_id', 'agent_id', 'tool'])('rejects a POST response with a mismatched %s', async (key) => {
+    fetchMock.mockResolvedValue(jsonResponse({ ...summary, [key]: 'different' }))
+    await expect(evaluateToolCall(request)).rejects.toMatchObject({ kind: 'malformed' })
+  })
+
   const malformed: Array<[string, unknown]> = [
+    ['allowed with pending review', { ...summary, approval_status: 'pending' }],
+    ['review required without status', { ...summary, decision: 'approval_required' }],
     ['unknown decision', { ...summary, decision: 'maybe' }],
     ['unknown approval status', { ...summary, approval_status: 'escalated' }],
     ['null arguments', { ...summary, arguments: null }],
@@ -244,5 +254,28 @@ describe('network failure and cancellation', () => {
     fetchMock.mockResolvedValue(response)
 
     await expect(getRecentToolCalls()).rejects.toBe(cancelled)
+  })
+})
+
+describe('reviewer API', () => {
+  const approved = { ...summary, decision: 'approval_required', approval_status: 'approved',
+    reviewed_at: summary.timestamp, simulated_at: summary.timestamp, reviewer_id: 'local-reviewer', evaluation: null }
+  it('verifies the reviewer and outbox event', async () => {
+    fetchMock.mockResolvedValue(jsonResponse(approved))
+    await expect(reviewRequest(summary.request_id, 'approve')).resolves.toEqual(approved)
+  })
+  it.each([{ reviewer_id: null }, { reviewed_at: null }, { simulated_at: null }, {request_id: 'wrong'}])(
+    'rejects an incomplete or unrelated confirmation %j', async changes => {
+      fetchMock.mockResolvedValue(jsonResponse({ ...approved, ...changes }))
+      await expect(reviewRequest(summary.request_id, 'approve')).rejects.toMatchObject({kind:'malformed'})
+    })
+  it('rejects a denied request with a delivery timestamp', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({...approved, approval_status:'denied'}))
+    await expect(getDetail(summary.request_id, new AbortController().signal)).rejects.toMatchObject({kind:'malformed'})
+  })
+  it('rejects incomplete counters', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({items:[summary],counts:{all:1},agents:[]}))
+    await expect(getActivity({q:'',day:'',agent:'',status:'all',offset:0},new AbortController().signal))
+      .rejects.toMatchObject({kind:'malformed'})
   })
 })

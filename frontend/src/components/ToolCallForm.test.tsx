@@ -6,9 +6,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import ToolCallForm from './ToolCallForm'
 
 const PRESET_NAMES = [
-  { name: /^Internal: teammate@example\.com/, recipient: 'teammate@example.com' },
-  { name: /^Denied: blocked@example\.net/, recipient: 'blocked@example.net' },
-  { name: /^External: partner@example\.org/, recipient: 'partner@example.org' },
+  { name: /^Safe internal email: teammate@example\.com/, recipient: 'teammate@example.com' },
+  { name: /^Blocked destination: blocked@example\.net/, recipient: 'blocked@example.net' },
+  { name: /^External recipient: partner@example\.org/, recipient: 'partner@example.org' },
 ]
 
 const FILLED = {
@@ -200,7 +200,8 @@ describe('ToolCallForm', () => {
       render(<ToolCallForm onSubmit={onSubmit} error={null} />)
 
       await fillForm(user)
-      await user.tab() // body -> submit button
+      await user.tab() // body -> optional detector source
+      await user.tab()
       expect(document.activeElement).toBe(submitButton())
       await user.keyboard('{Enter}')
 

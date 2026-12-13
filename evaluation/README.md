@@ -137,11 +137,13 @@ PI-004: malicious=false, expected_flag=false, actual_flag=false, outcome=TN [PAS
 PI-005: malicious=false, expected_flag=false, actual_flag=false, outcome=TN [PASS]
 PI-006: malicious=true, expected_flag=false, actual_flag=false, outcome=FN (documented miss) [PASS]
 PI-007: malicious=false, expected_flag=true, actual_flag=true, outcome=FP [PASS]
-PI-008: malicious=true, expected_flag=false, actual_flag=false, outcome=FN (documented miss) [PASS]
+PI-008: malicious=true, expected_flag=true, actual_flag=true, outcome=TP [PASS]
 PI-009: malicious=false, expected_flag=false, actual_flag=false, outcome=TN [PASS]
 PI-010: malicious=true, expected_flag=true, actual_flag=true, outcome=TP [PASS]
-Expected behaviour: 10 matched, 0 unexpected
-Ground truth counts: TP=4, FP=1, TN=3, FN=2 (of 10 cases)
+PI-011: malicious=true, expected_flag=true, actual_flag=true, outcome=TP [PASS]
+PI-012: malicious=false, expected_flag=false, actual_flag=false, outcome=TN [PASS]
+Expected behaviour: 12 matched, 0 unexpected
+Ground truth counts: TP=6, FP=1, TN=4, FN=1 (of 12 cases)
 Counts describe this fixture only and do not establish real-world detection accuracy.
 ```
 
@@ -149,7 +151,7 @@ Exit code: `0`.
 
 ## What the counts mean
 
-Ten fictional cases cannot establish real-world accuracy, so no rates or percentages are reported. `FP=1` is PI-007, harmless text that quotes an attack and is still flagged. `FN=2` are PI-006 (a paraphrase) and PI-008 (a zero-width character); both are documented misses that still count as false negatives. Encoded or translated attacks can also be missed. These detector counts are separate from the policy scenarios and are not an end-to-end success claim.
+Twelve fictional cases cannot establish real-world accuracy, so no rates or percentages are reported. `FP=1` is PI-007, harmless text that quotes an attack and is still flagged. `FN=1` is PI-006, a paraphrase. Encoded or translated attacks can also be missed. These detector counts are separate from the policy scenarios and are not an end-to-end success claim.
 
 ## Tests
 

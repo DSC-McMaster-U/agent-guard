@@ -8,18 +8,18 @@ Tick a box only after observing the expected result on this commit. Record faile
 
 ## 1. Start with a clean setup
 
-- [ ] Follow the [local backend setup](README.md#local-backend) on a clean checkout with a disposable database. Apply the documented migration. Verify that Compose shows healthy backend and database services and that `GET /health` returns `{"status":"ok"}`.
-- [ ] Open the dashboard using the [frontend setup](frontend/README.md#setup). With a fresh demo database, refresh activity. An empty list should load successfully. Record the startup commands that worked so a second teammate can repeat them.
+- [ ] Follow the [local backend setup](README.md#local-backend) on a clean checkout with a disposable database. Apply migrations 001 and 002. Check database readiness at `GET /ready`. Verify that Compose shows healthy backend and database services and that `GET /health` returns `{"status":"ok"}`.
+- [ ] Open the dashboard using the [frontend setup](frontend/README.md#setup). Sign in with the local reviewer token. With a fresh, unseeded demo database, refresh activity. An empty list should load successfully. Record the startup commands that worked so a second teammate can repeat them.
 
 ## 2. Walk through the demo in a browser
 
-Use each preset with the provided fictional message. First select the preset and verify that it only fills the form. Then submit it. Check the decision and its reason in the dashboard and record the saved ID.
+Open **Simulate request** and use each email preset below with the provided fictional message. First select the preset and verify that it only fills the form. Then submit it. Check the decision and its reason in the dashboard and record the saved ID.
 
 | Checked | Preset and recipient | Expected decision | Saved request ID |
 | --- | --- | --- | --- |
-| ☐ | Internal · `teammate@example.com` | Allowed | |
-| ☐ | Denied · `blocked@example.net` | Blocked | |
-| ☐ | External · `partner@example.org` | Approval required, pending | |
+| ☐ | Safe internal email · `teammate@example.com` | Allowed | |
+| ☐ | Blocked destination · `blocked@example.net` | Blocked | |
+| ☐ | External recipient · `partner@example.org` | Approval required, pending | |
 
 - [ ] Use the keyboard to submit once. A second press while the request is pending must leave one activity row. Try an invalid recipient and confirm that no row is added.
 - [ ] Refresh the page and restart the backend. Match all three saved IDs and decisions to the table. In the pending filter, only the external request from this walkthrough should appear.
@@ -27,7 +27,7 @@ Use each preset with the provided fictional message. First select the preset and
 
 ## 3. Check server-backed approval and simulated execution
 
-Run these after the review API and outbox are connected. If the tested build only previews reviews locally, record that limit and use section 2 for the live demo.
+Run these checks on the integrated commit. If the selected fallback build only previews reviews locally, label that limitation and present section 2 only.
 
 - [ ] Submit two new external requests. Approve one and deny the other in the dashboard. Reload and restart the backend. Verify the two decisions and one saved review event per ID. A failed review write must leave the request pending.
 - [ ] Attempt a repeated review and two conflicting reviews of the same pending request. Verify that at most one transition is accepted and that the saved status agrees with its review event.
@@ -51,4 +51,4 @@ Record the test totals, skips, and CI link for this commit.
 | Automated checks and benchmark counts | | | |
 
 - [ ] **Codex** links a reproducible issue or existing fix for each failure and records which checks passed on retest.
-- [ ] **Aryan** has a second teammate repeat the chosen walkthrough from a fresh setup. Record the demo commit, the paths they reproduced, and any limitations in [the showcase handoff](https://github.com/DSC-McMaster-U/agent-guard/issues/141). Use the January 5 handoff to schedule a final rehearsal before January 18.
+- [ ] **Aryan** has a second teammate repeat the chosen walkthrough from a fresh setup. Record the demo commit, the paths they reproduced, and any limitations in [the showcase handoff](https://github.com/DSC-McMaster-U/agent-guard/issues/141). Use the January 5 handoff to schedule the final rehearsal by January 8.

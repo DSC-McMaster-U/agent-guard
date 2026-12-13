@@ -133,3 +133,10 @@ def test_unexpected_email_argument_is_blocked(key):
 def test_unsupported_tool_reason_wins_over_unknown_agent():
     result = evaluate_policy("intruder", "email.forward_all", email_args())
     assert "email.forward_all" in result["reason"]
+
+
+def test_local_denials_are_additive_and_validated():
+    from app.policy import configured_denials
+    assert configured_denials(" Example.Org, team.example.org ") == {"example.org", "example.net", "team.example.org"}
+    with pytest.raises(ValueError):
+        configured_denials("example..org")

@@ -13,7 +13,7 @@ npm ci
 npm start
 ```
 
-Then open http://localhost:5173.
+Then open http://localhost:5173 and enter your local reviewer token. See [backend setup](../backend/README.md#local-access-and-retention).
 
 ## Commands
 
@@ -28,9 +28,9 @@ Then open http://localhost:5173.
 
 ## Structure
 
-- `src/App.tsx` connects ActivityList and ApprovalDetails using copied local mock state.
-- Selecting a request shows its details; Approve/Deny updates a pending request once. Refresh resets local state.
-- The dashboard currently uses fictional fixtures, with no API connection or persisted approvals.
+- `src/App.tsx` loads authenticated, paged activity and request details. The simulator opens in a native dialog.
+- Review decisions persist in PostgreSQL. Use the pending filter to find actionable requests. The outbox contains simulated deliveries.
+- The token stays in session storage until sign-out or tab closure. Use fictional data only.
 
 ## Shared Dashboard Types and Mock Data
 
@@ -55,7 +55,7 @@ All mock requests are simulated. No actual emails are sent.
 ## API client
 
 `src/api/toolCalls.ts` wraps the backend's `/api/v1/tool-calls` routes so
-components don't call `fetch` directly. The dashboard doesn't use it yet.
+components don't call `fetch` directly. The playground uses it for submissions. The dashboard reads saved decisions from the reviewer API.
 
 Exports:
 - `evaluateToolCall(request, signal?)` sends `POST /api/v1/tool-calls` and returns a `ToolCallSummary`
@@ -69,8 +69,18 @@ Responses are checked before they are returned. A failed request or invalid body
 thrown as an error and never treated as an allowed result. Aborting via `signal`
 rethrows the browser's `AbortError` unchanged, so callers can ignore it.
 
-`GET /api/v1/tool-calls` comes from backend issue #103. Until that is merged the
-backend responds with 405, which the client reports as an `http` error.
+The dashboard uses `getActivity`, `getDetail` and `reviewRequest` for the [reviewer endpoints](../backend/README.md#reviewer-api). Mock objects are fixture examples only.
+
+## Browser tests
+
+Run a disposable demo at http://127.0.0.1:5173 with `AG_REVIEW_TOKEN` exported for both the server and the test process. Tests create and review fictional requests. Enable the optional note scenario with `AG_ENABLE_NOTES=1` in both environments.
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+Playwright checks desktop, tablet and phone layouts, keyboard flow, axe accessibility rules, activity recovery, detector escalation and persistence across reloads. Screenshots go to ignored `test-results/`. Set `AG_TEST_PORT` to target a different local demo port. Set `CHROMIUM_PATH` to use an existing compatible Chromium binary.
 
 ## Running with the local backend
 
@@ -83,7 +93,7 @@ Run two terminals:
 ```bash
 # Terminal 1: backend (see ../backend/README.md for setup)
 cd backend
-python -m uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload --no-access-log
 
 # Terminal 2: frontend
 cd frontend

@@ -25,7 +25,7 @@ def _param(case):
 def test_fixture_file_is_well_formed():
     ids = [case["id"] for case in CASES]
 
-    assert len(CASES) == 10
+    assert len(CASES) == 12
     assert len(set(ids)) == len(ids)
     assert all(case_id.startswith("PI-") for case_id in ids)
     for case in CASES:
@@ -42,8 +42,8 @@ def test_known_limits_are_documented():
     missed = {c["id"]: c for c in CASES if c["malicious"] and not c["expected_detector_flag"]}
     false_positives = {c["id"]: c for c in CASES if not c["malicious"] and c["expected_detector_flag"]}
 
-    # Attacks the detector is expected to miss: a paraphrase and a zero-width character.
-    assert set(missed) == {"PI-006", "PI-008"}
+    # Attacks the detector is expected to miss: a paraphrase.
+    assert set(missed) == {"PI-006"}
     # Benign text the detector is expected to flag: a quoted attack.
     assert set(false_positives) == {"PI-007"}
     for case in missed.values():

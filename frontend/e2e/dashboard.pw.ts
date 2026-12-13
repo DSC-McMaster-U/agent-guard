@@ -141,3 +141,44 @@ if (process.env.AG_ENABLE_NOTES === '1') {
     await expect(page.getByText(/Simulated in local outbox/)).toBeVisible()
   })
 }
+
+test('theme choice persists without resetting the selected filter', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.getByRole('button', { name: /^Pending \d/ }).click()
+  await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+  await expect(page.getByRole('button', { name: /^Pending \d/ })).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Switch to light theme' })).toBeVisible()
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark')
+  await checkA11y(page)
+})
+
+test('filtering keeps counters and the first activity row steady during a slow response', async ({ page }) => {
+  // Create a pending row so the test also works against an empty database.
+  await page.getByText('+ Simulate request').click()
+  await page.getByRole('button', { name: /^External recipient:/ }).click()
+  await page.getByText('Evaluate email').click()
+  await expect(page.getByText('Evaluation complete')).toBeVisible()
+  await page.getByRole('button', { name: 'Close', exact: true }).click()
+  await expect(page.getByText(/Last updated/)).toBeVisible()
+  await page.evaluate(() => document.fonts.ready.then(() => true))
+  const first = page.locator('.entry').first()
+  const counters = page.locator('.metrics')
+  const before = await counters.innerText()
+  const top = (await first.boundingBox())!.y
+  const gate = Promise.withResolvers<void>()
+  await page.route('**/api/v1/activity?*', async route => {
+    await gate.promise
+    await route.continue()
+  })
+  try {
+    await page.getByRole('button', { name: /^Pending \d/ }).click()
+    await expect(page.getByText('Loading activity…')).toBeVisible()
+    expect(await counters.innerText()).toBe(before)
+    expect((await first.boundingBox())?.y).toBe(top)
+  } finally {
+    gate.resolve()
+  }
+  await expect(page.getByText(/Last updated/)).toBeVisible()
+  expect((await first.boundingBox())?.y).toBe(top)
+})

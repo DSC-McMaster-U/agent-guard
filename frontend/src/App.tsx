@@ -13,6 +13,7 @@ import {
 import ActivityList, { agentLabel } from './components/ActivityList'
 import ApprovalDetails, { type ApprovalAction } from './components/ApprovalDetails'
 import Simulator from './components/Simulator'
+import ThemeSwitch from './components/ThemeSwitch'
 import './App.css'
 
 const initial: ActivityQuery = { q: '', day: '', agent: '', status: 'all', offset: 0 }
@@ -51,8 +52,12 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
     setError('')
     setRevision((r) => r + 1)
   }
-  const data = snapshot?.query === query ? snapshot.data : undefined
-  const count = data?.counts[query.status] ?? 0
+  // Keep counts and rows from the same successful response until the next one arrives.
+  const data = snapshot?.data
+  const displayed = snapshot?.query ?? query
+  const count = data?.counts[displayed.status] ?? 0
+  const switching = !!snapshot && displayed !== query
+  const changingDetail = !!detail && selected !== detail.request_id
 
   function change(update: Partial<ActivityQuery>) {
     setLoading(true)
@@ -115,21 +120,21 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
 
   function showHeading() {
     heading.current?.focus({ preventScroll: true })
-    heading.current?.scrollIntoView?.({ block: window.innerWidth < 992 ? 'start' : 'nearest' })
+    if (window.innerWidth <= 992) heading.current?.scrollIntoView?.({ block: 'start' })
+    else if (heading.current) heading.current.closest('.inspector')?.scrollTo?.(0, 0)
   }
 
   useEffect(() => {
-    if (!focusAfterLoad.current || !(detail || detailError)) return
+    if (!focusAfterLoad.current || !(detail?.request_id === selected || detailError)) return
     focusAfterLoad.current = false
     if (document.activeElement === heading.current) showHeading()
-  }, [detail, detailError])
+  }, [detail, detailError, selected])
 
   function open(id: string) {
     if (lock.current) return
     previous.current = document.activeElement as HTMLElement
     position.current = window.scrollY
     focusAfterLoad.current = id !== selected || !detail
-    if (id !== selected) setDetail(null)
     setSelected(id)
     setNotice('')
     if (detailError) refresh()
@@ -152,7 +157,7 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
   }
 
   async function decide(action: ApprovalAction) {
-    if (!selected || lock.current) return
+    if (!selected || changingDetail || lock.current) return
     lock.current = true
     setSaving(true)
     setNotice('')
@@ -190,9 +195,10 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
           AgentGuard
         </div>
         <span className="demo">Local demo · No real email</span>
-        <span className="connection">
+        <span className={error ? 'connection offline' : snapshot ? 'connection online' : 'connection'}>
           {error ? 'Activity unavailable' : snapshot ? 'Connected' : 'Connecting…'}
         </span>
+        <ThemeSwitch />
         <button onClick={signOut}>Sign out</button>
       </header>
       <div className="intro">
@@ -223,7 +229,7 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
         ))}
       </div>
       <div className={'panels' + (selected ? ' inspecting' : '')}>
-        <section aria-labelledby="activity">
+        <section aria-labelledby="activity" aria-busy={loading}>
           <div className="bar">
             <h2 id="activity" ref={feed} tabIndex={-1}>
               Activity
@@ -271,20 +277,20 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
           </div>
           <div className="bar meta">
             <span>
-              {filters[query.status]}{' '}
+              {filters[displayed.status]}{' '}
               {count > 0 &&
-                query.offset + 1 + '–' + (query.offset + (data?.items.length ?? 0)) + ' of ' + count}
+                displayed.offset + 1 + '–' + (displayed.offset + (data?.items.length ?? 0)) + ' of ' + count}
             </span>
-            {(search || query.day || query.agent || query.status !== 'all') && (
-              <button
-                onClick={() => {
-                  setSearch('')
-                  change(initial)
-                }}
-              >
-                Clear filters
-              </button>
-            )}
+            <button
+              className="clear-filters"
+              disabled={!search && !query.day && !query.agent && query.status === 'all'}
+              onClick={() => {
+                setSearch('')
+                change(initial)
+              }}
+            >
+              Clear filters
+            </button>
             <label>
               <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} />{' '}
               Auto-refresh 30s
@@ -321,11 +327,14 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
             ))}
           {data && count > 20 && (
             <div className="actions">
-              <button disabled={!query.offset} onClick={() => change({ offset: query.offset - 20 })}>
+              <button
+                disabled={switching || !query.offset}
+                onClick={() => change({ offset: query.offset - 20 })}
+              >
                 Previous
               </button>
               <button
-                disabled={query.offset + 20 >= count}
+                disabled={switching || query.offset + 20 >= count}
                 onClick={() => change({ offset: query.offset + 20 })}
               >
                 Next
@@ -333,7 +342,7 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
             </div>
           )}
         </section>
-        <section className="inspector" aria-labelledby="details">
+        <section className="inspector" aria-labelledby="details" aria-busy={changingDetail && !detailError}>
           <div className="bar">
             <h2 id="details" tabIndex={-1} ref={heading}>
               Request details
@@ -356,19 +365,35 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
           )}
           {!selected ? (
             <div className="empty">
+              <svg
+                className="empty-icon"
+                aria-hidden="true"
+                width="48"
+                height="48"
+                viewBox="0 0 48 48"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+              >
+                <rect x="7" y="6" width="28" height="36" rx="5" />
+                <path d="M14 15h14M14 22h8M14 29h5" />
+                <circle cx="33" cy="31" r="8" fill="var(--surface)" />
+                <path d="m39 37 6 6" />
+              </svg>
               <h3>Choose a request</h3>
               <p>Select an activity to see the decision, policy and history.</p>
               {!!data?.counts.pending && (
                 <button onClick={() => change({ status: 'pending' })}>Show pending requests</button>
               )}
             </div>
-          ) : detail ? (
+          ) : detail && !(changingDetail && detailError) ? (
             <ApprovalDetails
-              key={selected}
+              key={detail.request_id}
               request={detail}
               onDecision={decide}
               busy={saving}
-              stale={!!detailError}
+              stale={changingDetail || !!detailError}
             />
           ) : (
             !detailError && <p role="status">Loading request…</p>

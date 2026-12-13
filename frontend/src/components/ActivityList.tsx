@@ -48,6 +48,10 @@ export default function ActivityList({ items, onSelect, selected, now, firstLoad
               aria-current={item.request_id === selected}
               onClick={() => onSelect(item.request_id)}
             >
+              <svg className="entry-icon" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round">
+                {email ? <><rect x="2" y="4" width="20" height="16" rx="3" /><path d="m3 6 9 7 9-7" /></>
+                : <><rect x="4" y="2" width="16" height="20" rx="2" /><path d="M8 8h8M8 12h8M8 16h4" /></>}
+              </svg>
               <span className="entry-main">
                 <strong>
                   {email && typeof recipient === 'string'

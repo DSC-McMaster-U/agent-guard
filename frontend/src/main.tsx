@@ -22,6 +22,9 @@ class DashboardBoundary extends Component<{ children: ReactNode }> {
   }
 }
 
+const theme = localStorage.getItem('agentguard-theme')
+if (theme === 'light' || theme === 'dark') document.documentElement.style.colorScheme = theme
+
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <DashboardBoundary>

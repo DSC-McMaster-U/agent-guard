@@ -97,11 +97,15 @@ export default function ApprovalDetails({ request, busy, stale, onDecision }: Pr
                         : 'Finding requires investigation.'}
                 </p>
               ))}
-              {!evaluation.findings.length && (
+              {evaluation.sensitive_checked === true &&
+                !evaluation.findings.some((f) => ['credential', 'payment_card'].includes(f.category)) && (
+                  <p>No credential or payment card pattern detected.</p>
+                )}
+              {!evaluation.findings.some((f) => f.category === 'prompt_injection') && (
                 <p>
                   {evaluation.source
-                    ? 'No matching pattern recorded.'
-                    : 'No source text supplied for detection.'}
+                    ? 'No matching instruction pattern.'
+                    : 'No source text to inspect for prompt injection.'}
                 </p>
               )}
             </li>

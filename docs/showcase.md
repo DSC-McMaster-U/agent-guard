@@ -8,7 +8,7 @@ Use fictional data. On a clean Docker host with Compose v2, Bash, OpenSSL and cu
 scripts/showcase.sh
 ```
 
-The script builds the services, applies both migrations, adds four examples once and enables the optional note tool. Open http://127.0.0.1:5173 and paste the private reviewer token from the terminal before sharing the screen. If you exported `AG_REVIEW_TOKEN`, use that value. Keep it distinct from any agent token. Repeating startup preserves decisions. Stop with `docker compose -p agentguard-showcase down`. The database volume remains.
+The script builds the services, applies all three migrations, adds four examples once and enables the optional note tool. Open http://127.0.0.1:5173 and paste the private reviewer token from the terminal before sharing the screen. If you exported `AG_REVIEW_TOKEN`, use that value. Keep it distinct from any agent token. Repeating startup preserves decisions. Stop with `docker compose -p agentguard-showcase down`. The database volume remains.
 
 For a new run without deleting previous records, use a dedicated PostgreSQL database and the [local launcher prerequisites](../README.md#local-launcher). After installing dependencies and setting `DATABASE_URL`, run:
 
@@ -29,6 +29,6 @@ Each fresh run creates a separate schema and prints its name. It requires permis
 | 1:55–2:30 | Choose Pending. Approve the external partner request. Reload and show its history and single simulated outbox entry. |
 | 2:30–3:00 | Open Evaluation. Explain the harmless quotation that triggered a false alarm and the paraphrase the detector missed. |
 
-Optional audience interaction: select Create shared note in the playground, load the example and show that it requires review. Invalid address demonstrates browser validation before submission. No live agent, real email or external note system is connected.
+Optional audience interaction: select Create shared note in the playground, load the example and show that it requires review. Invalid address demonstrates browser validation before submission. The playground simulates proposals. Use the [local model walkthrough](agent-walkthrough.md) to demonstrate an independent agent. All tool effects remain local.
 
 If the server fails, use the [checkpoint fallback](sprints/sprint-5-checkpoint.md#fallback) or play the offline recording. State which steps are recorded. Use the [rehearsal checklist](../december-verification.md) to log the revision, machine, results and remaining gaps.

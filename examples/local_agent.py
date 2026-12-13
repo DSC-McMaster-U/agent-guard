@@ -7,7 +7,7 @@ import os
 from pathlib import Path
 from urllib.error import HTTPError
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from llama_cpp import Llama, LlamaGrammar
 
@@ -86,12 +86,27 @@ def submit(goal, tool, arguments, port, token):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=5173)
-    parser.add_argument("--goal", choices=GOALS)
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--goal", choices=GOALS)
+    selection.add_argument("--check", type=UUID, help="Read a submitted request's current outcome")
     parser.add_argument("--preview", action="store_true")
     args = parser.parse_args()
     token = os.environ.get("AG_AGENT_TOKEN")
     if not args.preview and not token:
         parser.error("Set AG_AGENT_TOKEN to the agent-only credential")
+    if args.check:
+        if args.preview:
+            parser.error("--check requires an authenticated request")
+        req = Request(
+            f"http://127.0.0.1:{args.port}/api/v1/outcome?request_id={args.check}",
+            headers={"Authorization": "Bearer " + token},
+        )
+        try:
+            with build_opener(ProxyHandler({}), NoRedirect()).open(req, timeout=10) as response:
+                print(json.dumps(json.load(response)))
+        except HTTPError as exc:
+            raise SystemExit(f"Outcome unavailable (HTTP {exc.code}).") from None
+        return
     with MODEL.open("rb") as stream:
         if hashlib.file_digest(stream, "sha256").hexdigest() != DIGEST:
             parser.error("Unexpected model checksum")

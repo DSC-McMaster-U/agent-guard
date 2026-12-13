@@ -51,6 +51,7 @@ for (const [preset, expected, review] of [
     await modal.getByRole('button', { name: review ? 'Review request' : 'View details' }).click()
     const inspector = page.getByRole('region', { name: 'Request details' })
     await expect(inspector.getByText(subject)).toBeVisible()
+    await expect(inspector.getByText(/No credential or payment card pattern/)).toBeVisible()
     await expect(inspector.getByText(expected, { exact: true })).toBeInViewport()
     if (preset === 'Suspicious instruction')
       await expect(inspector.getByText(/Possible prompt injection/)).toBeVisible()

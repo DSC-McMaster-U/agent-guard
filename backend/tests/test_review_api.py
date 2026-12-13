@@ -343,3 +343,25 @@ def test_adapter_output_and_capacity(live_api, monkeypatch):
     monkeypatch.setattr(executor, "_slots", BoundedSemaphore(0))
     assert c.post(API + "tool-calls", json=payload("busy", "com")).status_code == 503
     assert c.get(API + "activity").json()["counts"]["outbox"] == 0
+
+
+def test_outcome_is_scoped_to_the_submitting_agent(live_api):
+    c = live_api
+    c.post(API + "tool-calls", json=payload("other"), headers=AUTH).raise_for_status()
+    c.post(API + "tool-calls", json=payload("mine"), headers=AGENT).raise_for_status()
+    endpoint = API + "outcome?request_id="
+    assert c.get(endpoint + "other", headers=AGENT).status_code == 404
+    assert c.get(endpoint + "mine", headers=AUTH).status_code == 403
+    assert c.get(endpoint + "mine", headers=AGENT).json() == {
+        "decision": "approval_required",
+        "approval_status": "pending",
+        "simulated": False,
+    }
+    c.post(
+        API + "reviews", headers=AUTH, json={"action": "approve", "request_id": "mine"}
+    ).raise_for_status()
+    assert c.get(endpoint + "mine", headers=AGENT).json() == {
+        "decision": "approval_required",
+        "approval_status": "approved",
+        "simulated": True,
+    }

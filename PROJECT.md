@@ -1195,7 +1195,7 @@ Sprints remain paused until January 5. The lead can use spare capacity for rehea
 
 | Window | Lead preparation |
 | --- | --- |
-| December 13–18 | Verify the dashboard with merged Compose PR #161, reviewer credentials, both migrations and restart recovery. |
+| December 13–18 | Verify the dashboard with merged Compose PR #161, reviewer credentials, all three migrations and restart recovery. |
 | December 19–23 | Walk through a policy block, a detector escalation, a human decision and the recorded result. Check narrow screens and keyboard access. |
 | December 24–31 | Keep the fallback recording and local assets available. Fix reproduction blockers only. |
 | January 1–4 | Identify the rehearsal commit, check startup from a clean checkout and list outstanding risks for kickoff. |
@@ -1224,6 +1224,8 @@ If the full flow fails rehearsal, use the last verified walkthrough and show the
 
 Use showcase feedback to prioritize reliability. Keep policy editing, additional integrations, MCP expansion and hosted deployment outside the release commitment. Before public access, replace local demo credentials with production identity and authorization controls. Keep the March 22 release candidate and end-of-March showcase as the planning anchors.
 
+December maintenance added an optional [local model walkthrough](docs/agent-walkthrough.md), outbound sensitive-data checks, scoped signed authentication, editable domain restrictions and bounded simulation. Keep the January rehearsal focused on reliability. Use the following sprints to verify these features beyond the demo.
+
 #### Sprint 10: Approval Reliability
 
 - Improve approval persistence and failure handling.
@@ -1232,14 +1234,14 @@ Use showcase feedback to prioritize reliability. Keep policy editing, additional
 
 #### Sprint 11: Second Security Check
 
-- Complete the second of the prompt-injection and sensitive-data checks.
+- Expand prompt-injection and sensitive-data coverage using documented misses and false alarms.
 - Standardize structured findings and display them in the dashboard.
 - Expand detector tests and document known limitations.
 
 #### Sprint 12: Restricted Execution
 
-- Build the Restricted Tool Executor.
-- Add execution limits, timeouts, and result sanitization.
+- Review the restricted simulation executor under load and failure.
+- Test execution limits, timeouts and result sanitization against new adapters.
 - Test executor security boundaries.
 
 #### Sprint 13: Audit and Activity

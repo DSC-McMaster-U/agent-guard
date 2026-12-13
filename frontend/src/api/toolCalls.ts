@@ -232,6 +232,7 @@ export interface Detail extends ToolCallSummary {
     goal: string
     policy: string
     rule?: string
+    sensitive_checked?: boolean
     policy_reason: string
     actor: string
     source: string | null

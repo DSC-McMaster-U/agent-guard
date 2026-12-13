@@ -34,6 +34,8 @@ New contributor? Follow [Start here](docs/getting-started.md). See the [Sprint 3
 
 For a seeded Compose demo, run `scripts/showcase.sh` from a terminal with Docker Compose, Bash, OpenSSL and curl. See [showcase setup and walkthrough](docs/showcase.md) and [Sprint 5 evidence](docs/sprints/sprint-5-checkpoint.md).
 
+For a model-driven walkthrough, [install the optional CPU planner](docs/agent-walkthrough.md) before starting the gateway. For policy editing and signed access see the [backend guide](backend/README.md#signed-access).
+
 ### Local launcher
 
 Use Node 24, Python 3.14 with [backend dependencies](backend/README.md) installed and a dedicated local PostgreSQL database. Set `DATABASE_URL` for that database. For the default [local PostgreSQL](#local-postgresql) setup in Bash:
@@ -44,14 +46,14 @@ export DATABASE_URL=postgresql://agentguard:agentguard_dev@127.0.0.1:5432/agentg
 python backend/demo.py --seed
 ```
 
-The last command builds the UI, applies both migrations and serves the dashboard and API at http://127.0.0.1:5173. It prints a private reviewer token for this run unless you already exported `AG_REVIEW_TOKEN`. Paste it into the sign-in form. Keep tokens out of screenshots, source control and shared logs. Omit `--seed` to skip the four fictional examples. Repeating the seed preserves prior reviews.
+The last command builds the UI, applies all three migrations and serves the dashboard and API at http://127.0.0.1:5173. It prints a private reviewer token for this run unless you already exported `AG_REVIEW_TOKEN`. Paste it into the sign-in form. Keep tokens out of screenshots, source control and shared logs. Omit `--seed` to skip the four fictional examples. Repeating the seed preserves prior reviews.
 
 1. Select **Pending** and open a request. Review the recipient, goal, policy and any detector findings.
 2. Approve or deny once. Reload to verify the stored result. **Outbox** lists simulations only.
 3. Choose **Simulate request** and try each example. Decisions appear in the dialog. The suspicious example includes a separate untrusted source.
 4. Search by recipient or subject. Counts cover all matching records across pages, grouped by final status. **Allowed** excludes human approvals.
 
-All data stays in this local demonstration. Use fictional messages only. There is no real delivery or live agent connection. See [API access and retention](backend/README.md#local-access-and-retention) and [browser tests](frontend/README.md#browser-tests).
+All data stays in this local demonstration. Use fictional messages only. The optional [local model walkthrough](docs/agent-walkthrough.md) submits real agent proposals. No email is sent. See [API access and retention](backend/README.md#local-access-and-retention) and [browser tests](frontend/README.md#browser-tests).
 
 
 ## About The Project
@@ -246,11 +248,12 @@ export AG_AGENT_TOKEN="$(python -c 'import secrets; print(secrets.token_urlsafe(
 docker compose up -d --build --wait backend
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U agentguard -d agentguard < backend/migrations/001_tool_calls.sql
 docker compose exec -T db psql -v ON_ERROR_STOP=1 -U agentguard -d agentguard < backend/migrations/002_review.sql
+docker compose exec -T db psql -v ON_ERROR_STOP=1 -U agentguard -d agentguard < backend/migrations/003_policy.sql
 ```
 
 Then run `curl http://localhost:8000/health` and check that it returns `{"status":"ok"}`.
 
-Check `/ready` after applying migrations 001 and 002. API calls require a bearer token. For migration details, see [backend/migrations/README.md](backend/migrations/README.md).
+Check `/ready` after applying migrations 001 through 003. API calls require a bearer token. For migration details, see [backend/migrations/README.md](backend/migrations/README.md).
 
 | Command | What it does |
 | --- | --- |
@@ -266,7 +269,7 @@ The published backend port is bound to `127.0.0.1` for local development. The ba
 
 ## Local Dashboard
 
-For the seeded showcase use [the one-command setup](docs/showcase.md). For manual development, complete [Local Backend](#local-backend) first, including both migrations. In the same shell with the same exported tokens, run `docker compose up -d --build --wait frontend`. Open http://127.0.0.1:5173 and sign in with the reviewer token. Do not run both stacks on the same ports.
+For the seeded showcase use [the one-command setup](docs/showcase.md). For manual development, complete [Local Backend](#local-backend) first, including all three migrations. In the same shell with the same exported tokens, run `docker compose up -d --build --wait frontend`. Open http://127.0.0.1:5173 and sign in with the reviewer token. Do not run both stacks on the same ports.
 
 | Command | What it does |
 | --- | --- |

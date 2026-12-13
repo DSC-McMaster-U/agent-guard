@@ -136,6 +136,7 @@ def create_tool_call(
                 summary,
                 {
                     "goal": request.original_goal,
+                    "sensitive_checked": True,
                     "policy": "demo-notes-v1" if note else f"{POLICY_VERSION}/r{revision}",
                     "rule": request.tool + "." + result["decision"]
                     if note or request.tool == "email.send"
@@ -167,3 +168,23 @@ def list_tool_calls(connection: Annotated[Connection, Depends(get_connection)]):
         return list_summaries(connection, limit=20)
     except psycopg.Error:
         raise HTTPException(status_code=503, detail="Database unavailable") from None
+
+
+@app.get("/api/v1/outcome")
+def outcome(
+    request_id: str,
+    actor: Annotated[str, Depends(identity)],
+    connection: Annotated[Connection, Depends(get_connection)],
+):
+    """An agent can read only the disposition of a call it originally submitted."""
+    if is_reviewer(actor):
+        raise HTTPException(403, "Agent access required")
+    record = connection.execute(
+        """SELECT t.decision, t.approval_status, o.simulated_at IS NOT NULL
+           FROM tool_calls t LEFT JOIN simulated_outbox o USING(request_id)
+           WHERE request_id=%s AND agent_id=%s AND evaluation->>'actor'=%s""",
+        (request_id, actor, actor),
+    ).fetchone()
+    if not record:
+        raise HTTPException(404, "Unknown request")
+    return {"decision": record[0], "approval_status": record[1], "simulated": record[2]}

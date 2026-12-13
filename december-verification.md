@@ -51,4 +51,4 @@ Record the test totals, skips, and CI link for this commit.
 | Automated checks and benchmark counts | | | |
 
 - [ ] **Codex** links a reproducible issue or existing fix for each failure and records which checks passed on retest.
-- [ ] **Aryan** has a second teammate repeat the chosen walkthrough from a fresh setup. Record the demo commit, the paths they reproduced, and any limitations in [the showcase handoff](https://github.com/DSC-McMaster-U/agent-guard/issues/141). Use the January 5 handoff to schedule the final rehearsal by January 15.
+- [ ] **Aryan** has a second teammate repeat the chosen walkthrough from a fresh setup. Record the demo commit, the paths they reproduced, and any limitations in [the showcase handoff](https://github.com/DSC-McMaster-U/agent-guard/issues/141). Use the January 5 handoff to schedule the final rehearsal by January 8.

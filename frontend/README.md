@@ -55,7 +55,7 @@ All mock requests are simulated. No actual emails are sent.
 ## API client
 
 `src/api/toolCalls.ts` wraps the backend's `/api/v1/tool-calls` routes so
-components don't call `fetch` directly. The dashboard doesn't use it yet.
+components don't call `fetch` directly. The playground uses it for submissions. The dashboard reads saved decisions from the reviewer API.
 
 Exports:
 - `evaluateToolCall(request, signal?)` sends `POST /api/v1/tool-calls` and returns a `ToolCallSummary`

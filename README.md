@@ -32,6 +32,10 @@ New contributor? Follow [Start here](docs/getting-started.md). See the [Sprint 3
 
 ## Run the dashboard
 
+For a seeded Compose demo, run `scripts/showcase.sh` from a terminal with Docker Compose, Bash, OpenSSL and curl. See [showcase setup and walkthrough](docs/showcase.md) and [Sprint 5 evidence](docs/sprints/sprint-5-checkpoint.md).
+
+### Local launcher
+
 Use Node 24, Python 3.14 with [backend dependencies](backend/README.md) installed and a dedicated local PostgreSQL database. Set `DATABASE_URL` for that database. For the default [local PostgreSQL](#local-postgresql) setup in Bash:
 
 ```bash
@@ -85,7 +89,7 @@ React, FastAPI, Python, PostgreSQL, Docker, and GitHub Actions support the commi
 
 ### January MVP Architecture
 
-The mid-year project showcase takes place the week of January 18–22, 2027. The exact day is TBD. December maintenance will prepare the local demo. At the showcase, the team will present the decision paths it has verified. The full local MVP is targeted for late January.
+Prepare for the January 11–18, 2027 showcase window. The exact day is unconfirmed. December maintenance will prepare the local demo. At the showcase, the team will present the decision paths it has verified. The full local MVP is targeted for late January.
 
 The demonstration tool is a simulated `email.send` action with a local outbox. It never sends a real email or needs email credentials. The same action can be allowed, blocked, or held for approval based on its validated recipient and policy.
 
@@ -262,16 +266,7 @@ The published backend port is bound to `127.0.0.1` for local development. The ba
 
 ## Local Dashboard
 
-Requires Docker with Docker Compose. Run these in order:
-
-```bash
-cp .env.example .env
-docker compose up -d --wait db
-docker compose exec -T db psql -v ON_ERROR_STOP=1 -U agentguard -d agentguard < backend/migrations/001_tool_calls.sql
-docker compose up -d --build frontend
-```
-
-Then open http://localhost:5173. Starting `frontend` also starts `backend` and `db`, each after the one before it is healthy. The migration step is the same one-time step as in Local Backend and does not drop tables or data.
+For the seeded showcase use [the one-command setup](docs/showcase.md). For manual development, complete [Local Backend](#local-backend) first, including both migrations. In the same shell with the same exported tokens, run `docker compose up -d --build --wait frontend`. Open http://127.0.0.1:5173 and sign in with the reviewer token. Do not run both stacks on the same ports.
 
 | Command | What it does |
 | --- | --- |

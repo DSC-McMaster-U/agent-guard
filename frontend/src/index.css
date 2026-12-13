@@ -1,63 +1,79 @@
 @font-face {
-  font-family: Inter;
+  font-family: Geist;
   font-style: normal;
   font-weight: 100 900;
   font-display: swap;
-  src: url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2');
+  src: url('@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2');
 }
 
 :root {
-  font-family: Inter, system-ui, sans-serif;
+  font-family: Geist, system-ui, sans-serif;
   color-scheme: light dark;
-  --surface: light-dark(#fff, #171e2e);
-  --line: light-dark(#dce2ed, #313b51);
-  --muted: light-dark(#53627a, #b0bdd3);
-  --accent: light-dark(#404ac6, #b2b9ff);
-  --tint: light-dark(#eef0ff, #272f54);
-  --canvas: light-dark(#f5f7fb, #0e1421);
-  --text: light-dark(#152038, #edf2ff);
-  --field: light-dark(#b0bbce, #63728e);
+  --surface: light-dark(#fff, #101010);
+  --canvas: light-dark(#fafafa, #080808);
+  --tint: light-dark(#f2f2f2, #222);
+  --text: light-dark(#171717, #f5f5f5);
+  --muted: light-dark(#626262, #aaa);
+  --line: light-dark(#e5e5e5, #2c2c2c);
+  --field: light-dark(#d4d4d4, #434343);
+  --accent: light-dark(#121212, #fafafa);
+  --focus: light-dark(#0068d6, #79b8ff);
+  --danger: light-dark(#af2020, #ff9996);
   background: var(--canvas);
   color: var(--text);
   line-height: 1.5;
   font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
   overflow-y: scroll;
+  scrollbar-color: var(--field) transparent;
 }
-body { margin: 0; }
-main { margin: 0 auto; }
-section {
+
+* { box-sizing: border-box; }
+body, h1, h2, h3, p { margin: 0; }
+h1, h2, h3 { text-wrap: balance; line-height: 1.25; font-weight: 600; }
+h1 { font-size: 1.875rem; letter-spacing: -.04em; }
+h2 { font-size: 1.125rem; letter-spacing: -.025em; }
+h3 { font-size: .9375rem; letter-spacing: -.015em; }
+small, time { color: var(--muted); font-size: .8125rem; }
+::selection { color: var(--surface); background: var(--accent); }
+input, textarea, select, button {
+  min-width: 0;
+  border: 1px solid var(--field);
   background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 1rem;
-  margin-bottom: 1rem;
-  box-shadow: 0 3px 10px #11193706;
-}
-button, input, textarea, select {
-  font: inherit;
   color: inherit;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: .5rem;
+  font: inherit;
+  font-size: .875rem;
+  line-height: 1.45;
   padding: .5rem .75rem;
 }
-input, textarea, select { border-color: var(--field); }
-button {
-  font-size: .875rem;
-  font-weight: 560;
-  cursor: pointer;
-  transition: background-color 120ms, border-color 120ms;
+input, textarea, select {
+  accent-color: var(--accent);
+  caret-color: var(--accent);
 }
-button:enabled:hover, button[aria-pressed='true'] {
-  background: var(--tint);
-  border-color: var(--accent);
-  color: var(--accent);
+input::placeholder { color: var(--muted); }
+button, summary { cursor: pointer; font-weight: 500; }
+button { min-height: 2.25rem; line-height: 1.25; }
+button:disabled { cursor: not-allowed; opacity: .6; }
+button:enabled:hover { background: var(--tint); }
+button[aria-pressed='true'] { background: var(--tint); border-color: var(--text); }
+button.primary, .tool-call-form button[type='submit'] {
+  color: var(--surface);
+  background: var(--accent);
+  border-color: transparent;
+  padding: .65rem 1rem;
 }
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+button.primary:enabled:hover, .tool-call-form button[type='submit']:hover {
+  background: light-dark(#333, #ddd);
 }
-.tool-call-form-note { color: var(--muted); font-size: .9rem; }
-@media (prefers-reduced-motion: reduce) {
-  button { transition: none; }
+button.danger, [role=alert] { color: var(--danger); }
+button.danger:enabled:hover { background: color-mix(in srgb, var(--danger) 7%, var(--surface)); }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  button, input, textarea, select { transition: background-color 120ms, border-color 120ms, color 120ms; }
+}
+@media (max-width: 40rem) {
+  input, textarea, select { font-size: 1rem; }
+  button { min-height: 44px; }
+  h1 { font-size: 1.55rem; }
 }

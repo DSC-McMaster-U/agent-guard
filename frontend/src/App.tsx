@@ -20,6 +20,15 @@ const initial: ActivityQuery = { q: '', day: '', agent: '', status: 'all', offse
 const metrics: Filter[] = ['all', 'pending', 'allow', 'block', 'approved', 'denied']
 const tokenKey = 'agentguard-reviewer'
 
+function Mark() {
+  return (
+    <svg className="mark" aria-hidden="true" viewBox="0 0 28 32">
+      <path fill="currentColor" d="M14 1 27 6v9q0 10-13 16Q1 25 1 15V6Z" />
+      <path fill="none" stroke="var(--surface)" strokeWidth="3" d="m7 15 5 5 9-10" />
+    </svg>
+  )
+}
+
 function message(error: unknown) {
   return error instanceof Error && error.name !== 'TimeoutError'
     ? error.message
@@ -188,10 +197,7 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
     <>
       <header>
         <div className="brand">
-          <svg width="28" height="32" viewBox="0 0 28 32" aria-hidden="true">
-            <path fill="currentColor" d="M14 1 27 6v9q0 10-13 16Q1 25 1 15V6Z" />
-            <path fill="none" stroke="var(--surface)" strokeWidth="3" d="m7 15 5 5 9-10" />
-          </svg>
+          <Mark />
           AgentGuard
         </div>
         <span className="demo">Local demo · No real email</span>
@@ -203,8 +209,8 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
       </header>
       <div className="intro">
         <div>
-          <h1>Request dashboard</h1>
-          <p>See what agents want to do and review actions that need permission.</p>
+          <h1>Agent activity</h1>
+          <p>Monitor tool calls, inspect policy decisions and review pending requests.</p>
         </div>
         <Simulator
           notesEnabled={!!snapshot?.data.notesEnabled}
@@ -232,27 +238,71 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
         <section aria-labelledby="activity" aria-busy={loading}>
           <div className="bar">
             <h2 id="activity" ref={feed} tabIndex={-1}>
-              Activity
+              Requests
             </h2>
             <button
+              className="utility"
               aria-pressed={query.status === 'outbox'}
               onClick={() => change({ status: query.status === 'outbox' ? 'all' : 'outbox' })}
             >
+              <svg
+                width="16"
+                height="16"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M4 5h16l2 9v5H2v-5zM2 14h6l2 2h4l2-2h6" />
+              </svg>
               Outbox ({data?.counts.outbox ?? '—'})
             </button>
-            <button disabled={loading} onClick={refresh}>
+            <button className="utility" disabled={loading} onClick={refresh}>
+              <svg
+                width="16"
+                height="16"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6" />
+              </svg>
               Refresh
             </button>
           </div>
           <div className="search">
-            <input
-              type="search"
-              aria-label="Search requests"
-              placeholder="Recipient, subject, agent or ID"
-              maxLength={200}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
+            <label className="query">
+              <svg
+                width="16"
+                height="16"
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.7"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <circle cx="10" cy="10" r="7" />
+                <path d="m15 15 6 6" />
+              </svg>
+              <input
+                type="search"
+                aria-label="Search requests"
+                placeholder="Search requests"
+                title="Search by recipient, subject, agent or ID"
+                maxLength={200}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+            </label>
             <select
               value={query.agent}
               aria-label="Filter by agent"
@@ -296,11 +346,6 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
               Auto-refresh 30s
             </label>
           </div>
-          <small role="status">
-            {loading
-              ? 'Loading activity…'
-              : snapshot && 'Last updated ' + new Date(snapshot.at).toLocaleTimeString()}
-          </small>
           {error && (
             <p role="alert">
               {error} {data && 'Showing the last successful result.'} <button onClick={refresh}>Retry</button>
@@ -341,6 +386,11 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
               </button>
             </div>
           )}
+          <small className="last-updated" role="status">
+            {loading
+              ? 'Loading activity…'
+              : snapshot && 'Last updated ' + new Date(snapshot.at).toLocaleTimeString()}
+          </small>
         </section>
         <section className="inspector" aria-labelledby="details" aria-busy={changingDetail && !detailError}>
           <div className="bar">
@@ -381,9 +431,9 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
                 <circle cx="33" cy="31" r="8" fill="var(--surface)" />
                 <path d="m39 37 6 6" />
               </svg>
-              <h3>Choose a request</h3>
-              <p>Select an activity to see the decision, policy and history.</p>
-              {!!data?.counts.pending && (
+              <h3>{data?.counts.pending ? `${data.counts.pending} awaiting review` : 'Choose a request'}</h3>
+              <p>Select a request to inspect its policy decision and history.</p>
+              {!!data?.counts.pending && query.status !== 'pending' && (
                 <button onClick={() => change({ status: 'pending' })}>Show pending requests</button>
               )}
             </div>
@@ -423,6 +473,7 @@ function App() {
         />
       ) : (
         <section className="login">
+          <Mark />
           <h1>AgentGuard</h1>
           <p>Review simulated agent requests, see policy decisions and manage approvals.</p>
           <form

@@ -78,21 +78,9 @@
 .tool-call-form-error {
   margin: 0;
   padding: 0.5rem 0.75rem;
-  border-left: 4px solid #c62828;
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  border-radius: .5rem;
   overflow-wrap: anywhere;
-}
-
-.tool-call-form button[type='submit'] {
-  align-self: flex-start;
-  background: var(--accent);
-  color: var(--surface);
-  border-color: transparent;
-  font-weight: 600;
-  padding: 0.6rem 1rem;
-}
-
-.tool-call-form button[type='submit']:hover {
-  filter: brightness(0.9);
 }
 
 .tool-call-form button:disabled,
@@ -100,3 +88,5 @@
   cursor: not-allowed;
   opacity: 0.6;
 }
+.tool-call-form-presets button span:not(:first-child) { color: var(--muted); }
+.tool-call-form-field input[aria-invalid=true], .tool-call-form-field textarea[aria-invalid=true] { border-color: var(--danger); }

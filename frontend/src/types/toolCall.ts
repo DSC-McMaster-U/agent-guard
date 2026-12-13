@@ -11,6 +11,7 @@ export type ApprovalStatus =
   | 'denied'
 
 export interface ToolCallSummary {
+  from_agent?: boolean | null
   request_id: string
   agent_id: string
   tool: string

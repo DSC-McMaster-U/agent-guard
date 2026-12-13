@@ -11,7 +11,9 @@ from fastapi.responses import JSONResponse
 from psycopg import Connection
 from pydantic import ValidationError
 
-from app.access import identity, reviewer
+from app.access import identity, reviewer, is_reviewer
+from app import rules
+from app.security.sensitive import categories, inspect_payload
 from app.activity import record_evaluation, router
 from app.database import get_connection
 from app.decision import combine_decision
@@ -55,6 +57,7 @@ def readiness(connection: Annotated[Connection, Depends(get_connection)]):
     connection.execute(
         "SELECT evaluation FROM tool_calls JOIN reviews USING(request_id) JOIN simulated_outbox USING(request_id) LIMIT 0"
     )
+    connection.execute("SELECT revision FROM policy_changes LIMIT 0")
     return {"status": "ready"}
 
 
@@ -76,8 +79,10 @@ def create_tool_call(
     actor: Annotated[str, Depends(identity)],
     connection: Annotated[Connection, Depends(get_connection)],
 ):
-    if actor != "local-reviewer" and actor != request.agent_id:
+    if not is_reviewer(actor) and actor != request.agent_id:
         raise HTTPException(403, "Agent identity mismatch")
+    if any(categories(field) for field in (request.request_id, request.agent_id, request.tool)):
+        raise HTTPException(422, "Do not include sensitive information in identifiers")
     note = NOTES_ENABLED and request.tool == "notes.create"
     if request.tool == "email.send" or note:
         try:
@@ -93,7 +98,10 @@ def create_tool_call(
             ]
             raise RequestValidationError(errors) from None
 
-    result = evaluate_policy(request.agent_id, request.tool, request.arguments)
+    revision, denied = rules.current(connection, lock=True)
+    result = evaluate_policy(
+        request.agent_id, request.tool, request.arguments, extra_denials=denied
+    )
 
     if request.trigger_source is None:
         findings = []
@@ -101,7 +109,13 @@ def create_tool_call(
         findings = detect_prompt_injection(
             request.trigger_source.content, request.trigger_source.type
         )
+    sensitive = inspect_payload(request.arguments, request.original_goal)
+    findings.extend(sensitive)
     final = combine_decision(result, findings)
+    if sensitive:
+        # A redacted payload cannot be meaningfully reviewed or executed.
+        request.arguments = {"body": "[Content withheld]"}
+        request.original_goal = "[Content withheld]"
 
     summary = ToolCallSummary(
         request_id=request.request_id,
@@ -122,7 +136,7 @@ def create_tool_call(
                 summary,
                 {
                     "goal": request.original_goal,
-                    "policy": "demo-notes-v1" if note else POLICY_VERSION,
+                    "policy": "demo-notes-v1" if note else f"{POLICY_VERSION}/r{revision}",
                     "rule": request.tool + "." + result["decision"]
                     if note or request.tool == "email.send"
                     else "tool.unsupported",

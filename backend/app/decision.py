@@ -1,11 +1,12 @@
 """Combine a policy decision with security findings into one final decision.
 
-Future gateway order: validate the request, evaluate policy, run detectors,
+Gateway order: validate the request, evaluate policy, run detectors,
 then combine. Findings can only make a decision stricter, never looser:
 
 | Policy            | Findings                         | Result            |
 |-------------------|----------------------------------|-------------------|
-| block             | any                              | block             |
+| any               | sensitive outbound data          | block             |
+| block             | other                            | block             |
 | approval_required | any                              | approval_required |
 | allow             | any high                         | approval_required |
 | allow             | any unrecognized severity        | approval_required |
@@ -40,6 +41,12 @@ def combine_decision(policy_result: Any, findings: Any) -> PolicyResult:
     """
     if not _is_valid_policy(policy_result):
         return {"decision": "block", "reason": INVALID_POLICY_REASON}
+
+    if isinstance(findings, (list, tuple)) and any(
+        isinstance(f, Mapping) and f.get("category") in ("credential", "payment_card")
+        for f in findings
+    ):
+        return {"decision": "block", "reason": "Sensitive data detected. Remove it and resubmit."}
 
     decision = policy_result["decision"]
     reason = policy_result["reason"]

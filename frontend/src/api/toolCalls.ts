@@ -155,7 +155,7 @@ async function requestJson(init: RequestInit, url = TOOL_CALLS_PATH): Promise<un
     throw new ToolCallApiError('http', 'Sign in with a reviewer token.', response.status)
   }
   const body = await readJson(response)
-  if (url === '/api/v1/reviews' && response.status === 409) {
+  if ((url === '/api/v1/reviews' || url === '/api/v1/policy') && response.status === 409) {
     throw new ToolCallApiError(
       'conflict',
       isRecord(body) && typeof body.detail === 'string'
@@ -220,7 +220,8 @@ export interface ActivityQuery {
   offset: number
 }
 export interface Activity {
-  policy?: { version: string; internal: string[]; denied: string[] }
+  signals?: { injection: number; sensitive: number; escalated: number }
+  policy?: { version: string; internal: string[]; denied: string[]; revision: number; extra: string[] }
   notesEnabled?: boolean
   items: ToolCallSummary[]
   counts: Record<Filter, number>
@@ -267,12 +268,22 @@ export async function getActivity(query: ActivityQuery, signal: AbortSignal): Pr
       Array.isArray(policy.internal) &&
       policy.internal.every(isNonEmptyString) &&
       Array.isArray(policy.denied) &&
-      policy.denied.every(isNonEmptyString)
+      policy.denied.every(isNonEmptyString) &&
+      Number.isSafeInteger(policy.revision) &&
+      Array.isArray(policy.extra) &&
+      policy.extra.every(isNonEmptyString)
+    const signals = result.signals
+    const validSignals =
+      isRecord(signals) &&
+      ['injection', 'sensitive', 'escalated'].every(
+        (key) => Number.isSafeInteger(signals[key]) && Number(signals[key]) >= 0,
+      )
     if (
       isRecord(counts) &&
       Object.keys(filters).every((key) => Number.isSafeInteger(counts[key]) && Number(counts[key]) >= 0)
     ) {
       return {
+        signals: validSignals ? (signals as Activity['signals']) : undefined,
         policy: validPolicy ? (policy as Activity['policy']) : undefined,
         notesEnabled: result.notes_enabled === true,
         items: result.items,
@@ -346,4 +357,18 @@ export async function reviewRequest(request_id: string, action: 'approve' | 'den
     throw new ToolCallApiError('malformed', 'Review could not be confirmed. Refresh to check.')
   }
   return detail
+}
+
+export async function saveRestrictions(revision: number, denied: string[]) {
+  const response = await requestJson(
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ revision, denied }),
+    },
+    '/api/v1/policy',
+  )
+  if (!isRecord(response) || !Number.isSafeInteger(response.revision)) {
+    throw new Error('Refresh activity to verify the policy revision.')
+  }
 }

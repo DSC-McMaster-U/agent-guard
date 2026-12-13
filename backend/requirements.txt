@@ -2,3 +2,4 @@ fastapi==0.162.0
 uvicorn==0.54.0
 email-validator==2.3.0
 psycopg[binary]==3.3.9
+PyJWT[crypto]==2.15.1

@@ -25,3 +25,7 @@ docker compose restart backend
 curl -fsS --retry 12 --retry-all-errors --retry-delay 1 http://127.0.0.1:8000/ready
 api "$base/activity" | jq -e '.counts.approved == 1 and .counts.denied == 1 and .counts.pending == 0'
 api "$base/activity?status=outbox" | jq -e '[.items[].request_id] | sort == ["demo-v1-external","demo-v1-internal"]'
+if [[ "${1:-}" == "--browser" ]]; then
+  cd frontend
+  npm run test:e2e
+fi

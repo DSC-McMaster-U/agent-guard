@@ -210,3 +210,42 @@ test('reviewers can inspect policies, fixture limits and a flagged decision', as
   await expect(page.getByText('Decision trace')).toBeVisible()
   await expect(page.getByText(/Possible prompt injection/)).toBeVisible()
 })
+
+test('sensitive data is blocked and withheld from the inspector and list', async ({ page }) => {
+  await page.getByText('+ Simulate request').click()
+  await page.getByRole('button', { name: /^Sensitive message/ }).click()
+  await page.getByText('Evaluate email').click()
+  await page.getByText('View details').click()
+  await expect(page.getByText(/Possible credential/)).toBeVisible()
+  await expect(page.getByText(/demo-only-value/)).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Approve', exact: true })).toHaveCount(0)
+  await page.getByText('Back to activity').click()
+  await page.getByRole('button', { name: /^Findings/ }).click()
+  await expect(page.locator('.signals')).toContainText('Sensitive data')
+  await checkA11y(page)
+})
+
+test('reviewer can add and remove an extra restriction', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 820 })
+  const edit = async (value: string) => {
+    await page.getByRole('button', { name: 'Policies' }).click()
+    await page.getByRole('button', { name: 'Edit restrictions' }).click()
+    await page.getByLabel('Additional denied domains').fill(value)
+    await checkA11y(page)
+    await page.getByRole('button', { name: 'Save policy' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page.getByText(/Last updated/)).toBeVisible()
+  }
+  await edit('example.org')
+  try {
+    await page.getByText('+ Simulate request').click()
+    await page.getByRole('button', { name: /^External recipient/ }).click()
+    await page.getByText('Evaluate email').click()
+    await expect(page.getByRole('dialog').getByText('Blocked', { exact: true })).toBeVisible()
+    await page.keyboard.press('Escape')
+  } finally {
+    await page.reload()
+    await expect(page.getByText('Connected')).toBeVisible()
+    await edit('')
+  }
+})

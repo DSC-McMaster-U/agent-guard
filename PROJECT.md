@@ -232,7 +232,7 @@ For example:
 
 The active development period runs from late October through the end of March. The schedule assumes the Project Lead and 11 contributors each have about three hours of total project time per week, including a short Tuesday meeting, with reduced availability during exams and holidays. AI-assisted development may speed up scaffolding and routine tasks, but the schedule still reserves time for learning, review, testing, and integration.
 
-Sprint 1 starts Tuesday, October 27, 2026. Sprint 5 closes at the December 1 checkpoint. In December the team will use its reduced availability to prepare the showcase demo. Sprints 6–9 run from January 5 through February 1, targeting a late-January local MVP. The mid-year showcase falls the week of January 18–22, 2027 (exact day TBD). Sprints 10–16 harden the product through March 22. Sprint 17 is a stabilization and rehearsal buffer, and Sprint 18 begins March 30 for the final showcase and `v0.1` release wrap-up. Prepare a release candidate by the end of Sprint 16 so an end-of-March event does not depend on last-week implementation. The exact final showcase date is unannounced. Both demos can run locally with Docker Compose; hosted deployment is optional.
+Sprint 1 starts Tuesday, October 27, 2026. Sprint 5 closes at the December 1 checkpoint. In December the team will use its reduced availability to prepare the showcase demo. Sprints 6–9 run from January 5 through February 1, targeting a late-January local MVP. The mid-year showcase falls the week of January 18–22, 2027 (exact day TBD). Sprints 10–16 harden the product through March 22. Sprint 17 is a stabilization and rehearsal buffer, and Sprint 18 begins March 30 for the final showcase and `v0.1` release wrap-up. Prepare a release candidate by the end of Sprint 16 so an end-of-March event does not depend on last-week implementation. The exact final showcase date is unannounced. Target a local Docker Compose setup for both demos. Keep the [local launcher](README.md#run-the-dashboard) available for rehearsal while Compose integration is under review. Hosted deployment is optional.
 
 This is a capacity plan, not a promise of feature completion. Twelve people at about three hours each provide roughly 36 team-hours in an active week; the meeting alone uses about six of those hours, before reviews, onboarding, and absences. Assign complete weekly prototype/module deliverables, reserve the Project Lead's time for integration and PR review, and revisit progress at every Tuesday meeting. Use the November checkpoint as the fallback demo. Rehearse the verified paths before showcase week so the team can present as early as Monday, January 18. If any safe, blocked, or approval-required path is still unstable after Sprint 8, prioritize that path over optional polish or infrastructure.
 
@@ -1191,36 +1191,28 @@ Sprint 2 runs November 3–10, 2026. Use the [assigned plan and shared contracts
 
 ### December showcase preparation
 
-- Run a fresh local setup and walk through an allowed, blocked, and approval-required email request in the dashboard. Restart the backend and verify that the decisions still appear in activity history.
-- If the approval path still ends at a local preview, prioritize connecting the dashboard action to a server-side approval and saving the review event. Then connect the approved request to the simulated email outbox. Check that blocked, pending, and denied requests leave the outbox empty.
-- Use what passes that walkthrough to choose the live demo. Record the steps and any limitations so another teammate can rehearse it before January 18. Bring remaining gaps to Sprint 6 planning on January 5.
+**December 12, 2026 checkpoint.** The [review dashboard branch](https://github.com/DSC-McMaster-U/agent-guard/commit/eaa82ca) demonstrated saved reviews, the simulated outbox, and browser tests locally. These changes still need integration with `main`. [Compose PR #161](https://github.com/DSC-McMaster-U/agent-guard/pull/161) is under review for [#139](https://github.com/DSC-McMaster-U/agent-guard/issues/139). Its checks cover a different branch.
+
+- Use reduced December capacity for review and reproduction. Reconcile frontend routing, token setup and both migrations before testing the combined build.
+- Record the exact demo commit, setup method and gaps in the [January handoff #141](https://github.com/DSC-McMaster-U/agent-guard/issues/141). Keep the [walkthrough](december-verification.md) as the acceptance checklist. Leave the optional notes simulation off for the email showcase.
 
 ### January MVP
 
 #### Sprint 6: Resume and Connect
 
-- Review the November checkpoint and confirm the January demo paths.
-- Connect the gateway, policies, initial detector, and decision flow.
-- Confirm the frontend and backend use the same request and decision contract.
+**January 5–11.** Confirm which changes landed, resolve remaining integration gaps and assign a second tester. Start from a clean checkout on a second machine. Verify the three email outcomes, saved decisions after restart and recovery after an outage. Compare the launcher and Compose setup against the same commit.
 
 #### Sprint 7: Approval and Audit Integration
 
-- Rehearse the showcase demo before January 18 using the verified paths, with the November checkpoint as a fallback.
-- Connect the approval API and React approval actions.
-- Persist requests, decisions, and approval events in PostgreSQL.
-- Show recent decisions in an activity view.
+**January 12–18.** Rehearse by Friday, January 15, ahead of the earliest possible showcase day. Verify that concurrent reviews produce a single saved decision, only allowed or approved requests enter the simulated outbox, and retries cannot duplicate delivery. Identify the exact build to present and record any limitations. Use the last verified walkthrough if the integrated build is unstable.
 
 #### Sprint 8: Complete the MVP Flow
 
-- Complete the simulated `email.send` tool and the activity view.
-- Demonstrate safe, blocked, and approval-required requests through the same flow.
-- Reach ten to twenty benchmark scenarios and add an end-to-end test path.
+**January 19–25.** Keep the rehearsed build available throughout showcase week (January 18–22). Track feedback separately from demo blockers. Close remaining validation gaps in the email workflow and run the ten to twenty policy scenarios, detector fixtures and browser tests. Report detector errors separately from policy agreement.
 
 #### Sprint 9: MVP Stabilization and Demo
 
-- Freeze MVP features and fix blocking defects.
-- Verify fresh local setup with Docker Compose and document limitations.
-- Rehearse the three demo paths and prepare fallback materials.
+**January 26–February 1.** Freeze features for the late-January local MVP. Retest blocking fixes from a clean setup, confirm reproducible startup and publish the verified limitations. Carry remaining hardening work into February planning.
 
 ### February–March v0.1 Development
 
@@ -1250,8 +1242,8 @@ Sprint 2 runs November 3–10, 2026. Use the [assigned plan and shared contracts
 
 #### Sprint 14: Integrated Release Path
 
-- Connect the complete request, decision, approval, and tool-result flow.
-- Add end-to-end tests for safe, blocked, and approval-required requests.
+- Verify the complete request, decision, approval, and tool-result flow with the restricted executor and both security checks.
+- Extend end-to-end coverage to executor failures and detector escalations.
 - Verify setup from a fresh clone with Docker Compose.
 
 #### Sprint 15: Cross-Workstream Hardening

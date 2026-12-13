@@ -122,7 +122,12 @@ def test_filters_and_delivery(live_api):
         "approved": 1,
         "denied": 1,
         "outbox": 23,
+        "findings": 2,
     }
+    assert "example.net" in page["policy"]["denied"]
+    assert page["policy"]["internal"] == ["example.com"]
+    flagged = c.get(API + "activity?status=findings").json()
+    assert {item["request_id"] for item in flagged["items"]} == {"approve", "deny"}
     assert len(page["items"]) == 20
     assert "Private body" not in str(page)
     assert len(c.get(API + "activity?offset=20").json()["items"]) == 5

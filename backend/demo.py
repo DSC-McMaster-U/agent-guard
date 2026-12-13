@@ -59,6 +59,7 @@ def prepare(url: str, seed: bool):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--seed", action="store_true", help="Add four fictional examples once")
+    parser.add_argument("--fresh", action="store_true", help="Seed a new isolated rehearsal schema")
     parser.add_argument("--port", default=5173, type=int)
     args = parser.parse_args()
     url = os.getenv("DATABASE_URL")
@@ -70,7 +71,14 @@ def main():
     if not (FRONTEND / "node_modules").exists():
         subprocess.run([npm, "ci"], cwd=FRONTEND, check=True)
     subprocess.run([npm, "run", "build"], cwd=FRONTEND, check=True)
-    prepare(url, args.seed)
+    if args.fresh:
+        schema = "rehearsal_" + secrets.token_hex(8)
+        with psycopg.connect(url) as db:
+            db.execute(psycopg.sql.SQL("CREATE SCHEMA {}").format(psycopg.sql.Identifier(schema)))
+        url = psycopg.conninfo.make_conninfo(url, options=f"-c search_path={schema}")
+        os.environ["DATABASE_URL"] = url
+        print(f"New rehearsal schema: {schema}. Previous runs are preserved.", flush=True)
+    prepare(url, args.seed or args.fresh)
     if not os.getenv("AG_REVIEW_TOKEN"):
         os.environ["AG_REVIEW_TOKEN"] = secrets.token_urlsafe(32)
         print("Private reviewer token for this run:", os.environ["AG_REVIEW_TOKEN"], flush=True)

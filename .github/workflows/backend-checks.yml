@@ -40,3 +40,12 @@ jobs:
 
       - name: Validate Compose configuration
         run: docker compose --env-file .env.example config --quiet
+
+  showcase:
+    name: Showcase startup and restart
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify Compose through the dashboard proxy
+        run: scripts/verify-showcase.sh

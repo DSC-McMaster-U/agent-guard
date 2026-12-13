@@ -38,7 +38,7 @@ const pending: api.Detail = {
 const empty: api.Activity = {
   items: [],
   agents: [],
-  counts: { all: 0, allow: 0, block: 0, pending: 0, approved: 0, denied: 0, outbox: 0 },
+  counts: { all: 0, allow: 0, block: 0, pending: 0, approved: 0, denied: 0, outbox: 0, findings: 0 },
 }
 const activity = { ...empty, items: [pending], counts: { ...empty.counts, pending: 1, all: 1 } }
 const history = vi.mocked(api.getActivity)

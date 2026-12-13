@@ -1,0 +1,11 @@
+{
+  "policyMatches": 12,
+  "policyCases": 12,
+  "detectorCases": 12,
+  "counts": {
+    "TP": 6,
+    "FP": 1,
+    "TN": 4,
+    "FN": 1
+  }
+}

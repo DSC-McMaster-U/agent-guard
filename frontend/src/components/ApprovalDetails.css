@@ -32,3 +32,19 @@ summary { cursor: pointer; font-weight: 600; }
 .inspector summary { font-size: .875rem; }
 .inspector details[open] summary { margin-bottom: .6rem; }
 .inspector details button { margin-top: .6rem; }
+.trace { list-style: none; padding: 0; margin: 1rem 0 0 .32rem; }
+.trace li { position: relative; padding-left: 1.1rem; border-left: 1px solid var(--field); }
+.trace li::before {
+  content: '';
+  position: absolute;
+  left: -.3rem;
+  top: .4rem;
+  width: .5rem;
+  height: .5rem;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 0 0 3px var(--surface);
+}
+.trace li:last-child { border-color: transparent; }
+.trace strong { font-weight: 550; }
+.trace li p { margin: 0; padding: .15rem 0 .85rem; }

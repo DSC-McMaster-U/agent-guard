@@ -12,7 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from app.access import reviewer
 from app.approvals import ApprovalTransitionError, apply_review
 from app.database import get_connection
-from app.policy import NOTES_ENABLED, evaluate_policy
+from app.policy import DENIED_DOMAINS, INTERNAL_DOMAINS, NOTES_ENABLED, POLICY_VERSION, evaluate_policy
 from app.schemas import NoteArguments, ToolCallSummary
 from app.tools.email import dispatch_simulated_email
 from app.validation import validate_email_arguments
@@ -121,7 +121,7 @@ def activity(
     q: str = Query("", max_length=200),
     agent: str = Query("", max_length=128),
     day: date | None = None,
-    status: Literal["all", "pending", "allow", "block", "approved", "denied", "outbox"] = "all",
+    status: Literal["all", "pending", "allow", "block", "approved", "denied", "outbox", "findings"] = "all",
     limit: int = Query(20, ge=1, le=200),
     offset: int = Query(0, ge=0),
 ):
@@ -138,6 +138,7 @@ def activity(
         clauses.append("(timestamp AT TIME ZONE 'UTC')::date=%s")
         params.append(day)
     where = " AND ".join(clauses) or "TRUE"
+    flagged = "evaluation->'findings'->0 IS NOT NULL"
     with db, db.cursor(row_factory=dict_row) as cursor:
         cursor.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ, READ ONLY")
         agents = cursor.execute(
@@ -150,13 +151,15 @@ def activity(
                    count(*) FILTER(WHERE approval_status='pending') AS pending,
                    count(*) FILTER(WHERE approval_status='approved') AS approved,
                    count(*) FILTER(WHERE approval_status='denied') AS denied,
-                   count(o.simulated_at) AS outbox
+                   count(*) FILTER(WHERE {flagged}) AS findings, count(o.simulated_at) AS outbox
             FROM tool_calls LEFT JOIN simulated_outbox o USING(request_id) WHERE {where}
         """,
             params,
         ).fetchone()
         if status == "outbox":
             where += " AND simulated_at IS NOT NULL"
+        elif status == "findings":
+            where += " AND " + flagged
         elif status != "all":
             where += " AND (decision=%s OR approval_status=%s)"
             params.extend([status, status])
@@ -172,6 +175,11 @@ def activity(
         ).fetchall()
     return {
         "notes_enabled": NOTES_ENABLED,
+        "policy": {
+            "version": POLICY_VERSION,
+            "internal": sorted(INTERNAL_DOMAINS),
+            "denied": sorted(DENIED_DOMAINS),
+        },
         "items": rows,
         "counts": counts,
         "agents": [a["agent_id"] for a in agents],

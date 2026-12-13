@@ -12,6 +12,7 @@ import {
 } from './api/toolCalls'
 import ActivityList, { agentLabel } from './components/ActivityList'
 import ApprovalDetails, { type ApprovalAction } from './components/ApprovalDetails'
+import GatewayInfo from './components/GatewayInfo'
 import Simulator from './components/Simulator'
 import ThemeSwitch from './components/ThemeSwitch'
 import './App.css'
@@ -209,18 +210,21 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
       </header>
       <div className="intro">
         <div>
-          <h1>Agent activity</h1>
-          <p>Monitor tool calls, inspect policy decisions and review pending requests.</p>
+          <h1>Agent security gateway</h1>
+          <p>Inspect tool calls and review actions before simulated execution.</p>
         </div>
-        <Simulator
-          notesEnabled={!!snapshot?.data.notesEnabled}
-          onSaved={() => {
-            setSearch('')
-            change(initial)
-            refresh()
-          }}
-          onOpen={open}
-        />
+        <div className="actions">
+          <GatewayInfo data={data} />
+          <Simulator
+            notesEnabled={!!snapshot?.data.notesEnabled}
+            onSaved={() => {
+              setSearch('')
+              change(initial)
+              refresh()
+            }}
+            onOpen={open}
+          />
+        </div>
       </div>
       <div className="metrics" role="group" aria-label="Filter by outcome">
         {metrics.map((status) => (
@@ -238,8 +242,15 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
         <section aria-labelledby="activity" aria-busy={loading}>
           <div className="bar">
             <h2 id="activity" ref={feed} tabIndex={-1}>
-              Requests
+              Activity
             </h2>
+            <button
+              className="utility"
+              aria-pressed={query.status === 'findings'}
+              onClick={() => change({ status: query.status === 'findings' ? 'all' : 'findings' })}
+            >
+              Findings ({data?.counts.findings ?? '—'})
+            </button>
             <button
               className="utility"
               aria-pressed={query.status === 'outbox'}
@@ -475,7 +486,7 @@ function App() {
         <section className="login">
           <Mark />
           <h1>AgentGuard</h1>
-          <p>Review simulated agent requests, see policy decisions and manage approvals.</p>
+          <p>Inspect agent tool calls, investigate security findings and review simulated actions.</p>
           <form
             onSubmit={(e) => {
               e.preventDefault()

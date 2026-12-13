@@ -62,7 +62,7 @@ export default function ActivityList({ items, onSelect, selected, now, firstLoad
                 </strong>
                 {(email || note) && typeof subject === 'string' && <span>{subject}</span>}
                 <small>
-                  {agentLabel(item.agent_id)} · {email ? 'Send email' : item.tool}
+                  {agentLabel(item.agent_id)} · {item.tool}
                 </small>
               </span>
               <span className="entry-end">

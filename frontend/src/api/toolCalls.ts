@@ -208,6 +208,7 @@ export const filters = {
   block: 'Blocked',
   approved: 'Approved',
   denied: 'Denied',
+  findings: 'Security findings',
   outbox: 'Simulated outbox',
 }
 export type Filter = keyof typeof filters
@@ -219,6 +220,7 @@ export interface ActivityQuery {
   offset: number
 }
 export interface Activity {
+  policy?: { version: string; internal: string[]; denied: string[] }
   notesEnabled?: boolean
   items: ToolCallSummary[]
   counts: Record<Filter, number>
@@ -258,11 +260,20 @@ export async function getActivity(query: ActivityQuery, signal: AbortSignal): Pr
     result.agents.every(isNonEmptyString)
   ) {
     const counts = result.counts
+    const policy = result.policy
+    const validPolicy =
+      isRecord(policy) &&
+      isNonEmptyString(policy.version) &&
+      Array.isArray(policy.internal) &&
+      policy.internal.every(isNonEmptyString) &&
+      Array.isArray(policy.denied) &&
+      policy.denied.every(isNonEmptyString)
     if (
       isRecord(counts) &&
       Object.keys(filters).every((key) => Number.isSafeInteger(counts[key]) && Number(counts[key]) >= 0)
     ) {
       return {
+        policy: validPolicy ? (policy as Activity['policy']) : undefined,
         notesEnabled: result.notes_enabled === true,
         items: result.items,
         agents: result.agents,

@@ -171,3 +171,21 @@ dialog .tool-call-form-presets button { flex-basis: 42%; }
   .search { grid-template-columns: minmax(0,1fr); }
   .bar button { font-size: .75rem; }
 }
+
+.gateway-info { overflow-wrap: anywhere; }
+.gateway-info p { color: var(--muted); font-size: .9rem; margin-top: 1rem; }
+.gateway-info dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  font-size: .9rem;
+  margin-block: 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+.gateway-info dt, .gateway-info dd { border-top: 1px solid var(--line); padding: .75rem 0; }
+.gateway-info dd { text-align: right; margin: 0; font-weight: 600; padding-left: 1rem; }
+.gateway-info dt small { display: block; margin-top: .2rem; }
+@media (max-width: 30rem) {
+  .intro .actions { gap: .4rem; }
+  .intro .actions > button { font-size: .8125rem; padding-inline: .6rem; }
+  .bar #activity { flex-basis: 100%; }
+}

@@ -34,6 +34,10 @@ export default function ApprovalDetails({ request, busy, stale, onDecision }: Pr
         <dd>{agentLabel(request.agent_id)}</dd>
         {evaluation && (
           <>
+            <dt>Action</dt>
+            <dd>
+              <code>{request.tool}</code>
+            </dd>
             <dt>Goal</dt>
             <dd>{evaluation.goal}</dd>
           </>
@@ -69,21 +73,39 @@ export default function ApprovalDetails({ request, busy, stale, onDecision }: Pr
         ))}
       {evaluation && (
         <div className="checks">
-          <h3>Policy and detection</h3>
-          {evaluation.policy_reason !== request.reason && <p>{evaluation.policy_reason}</p>}
-          {!evaluation.source ? (
-            <p>No source text supplied for detection.</p>
-          ) : evaluation.findings.length ? (
-            evaluation.findings.map((f) => (
-              <p className="warning" key={f.category}>
-                {f.severity.toUpperCase()} · Possible prompt injection in{' '}
-                {evaluation.source?.replaceAll('_', ' ')}. A role marker and override phrase appeared
-                together.
+          <h3>Decision trace</h3>
+          <ol className="trace">
+            <li>
+              <strong>Policy</strong>
+              <p>{evaluation.policy_reason}</p>
+            </li>
+            <li>
+              <strong>Source inspection</strong>
+              {!evaluation.source ? (
+                <p>No source text supplied for detection.</p>
+              ) : evaluation.findings.length ? (
+                evaluation.findings.map((f) => (
+                  <p className="warning" key={f.category}>
+                    {f.severity.toUpperCase()} · Possible prompt injection in{' '}
+                    {evaluation.source?.replaceAll('_', ' ')}. A role marker and override phrase appeared
+                    together.
+                  </p>
+                ))
+              ) : (
+                <p>No matching instruction pattern in the source text.</p>
+              )}
+            </li>
+            <li>
+              <strong>Gateway decision</strong>
+              <p>
+                {request.decision === 'approval_required'
+                  ? 'Human review required'
+                  : request.decision === 'block'
+                    ? 'Execution blocked'
+                    : 'Execution allowed'}
               </p>
-            ))
-          ) : (
-            <p>No matching instruction pattern in the source text.</p>
-          )}
+            </li>
+          </ol>
         </div>
       )}
       {status === 'pending' && (

@@ -1,0 +1,8 @@
+BEGIN;
+CREATE TABLE IF NOT EXISTS policy_changes (
+    revision BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    denied TEXT[] NOT NULL,
+    actor TEXT NOT NULL,
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp()
+);
+COMMIT;

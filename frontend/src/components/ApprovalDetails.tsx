@@ -38,6 +38,8 @@ export default function ApprovalDetails({ request, busy, stale, onDecision }: Pr
             <dd>
               <code>{request.tool}</code>
             </dd>
+            <dt>Origin</dt>
+            <dd>{evaluation.actor === request.agent_id ? 'Agent API' : 'Reviewer simulation'}</dd>
             <dt>Goal</dt>
             <dd>{evaluation.goal}</dd>
           </>
@@ -80,19 +82,31 @@ export default function ApprovalDetails({ request, busy, stale, onDecision }: Pr
               <p>{evaluation.policy_reason}</p>
             </li>
             <li>
-              <strong>Source inspection</strong>
-              {!evaluation.source ? (
-                <p>No source text supplied for detection.</p>
-              ) : evaluation.findings.length ? (
-                evaluation.findings.map((f) => (
-                  <p className="warning" key={f.category}>
-                    {f.severity.toUpperCase()} · Possible prompt injection in{' '}
-                    {evaluation.source?.replaceAll('_', ' ')}. A role marker and override phrase appeared
-                    together.
-                  </p>
-                ))
-              ) : (
-                <p>No matching instruction pattern in the source text.</p>
+              <strong>Security checks</strong>
+              {evaluation.findings.map((f) => (
+                <p className="warning" key={f.category}>
+                  {f.severity.toUpperCase()} ·{' '}
+                  {f.category === 'prompt_injection'
+                    ? 'Possible prompt injection in ' +
+                      (evaluation.source?.replaceAll('_', ' ') ?? 'source text') +
+                      '.'
+                    : f.category === 'credential'
+                      ? 'Possible credential. Content withheld.'
+                      : f.category === 'payment_card'
+                        ? 'Possible payment card. Content withheld.'
+                        : 'Finding requires investigation.'}
+                </p>
+              ))}
+              {evaluation.sensitive_checked === true &&
+                !evaluation.findings.some((f) => ['credential', 'payment_card'].includes(f.category)) && (
+                  <p>No credential or payment card pattern detected.</p>
+                )}
+              {!evaluation.findings.some((f) => f.category === 'prompt_injection') && (
+                <p>
+                  {evaluation.source
+                    ? 'No matching instruction pattern.'
+                    : 'No source text to inspect for prompt injection.'}
+                </p>
               )}
             </li>
             <li>

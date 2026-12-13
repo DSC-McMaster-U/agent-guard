@@ -214,8 +214,9 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
           <p>Inspect tool calls and review actions before simulated execution.</p>
         </div>
         <div className="actions">
-          <GatewayInfo data={data} />
+          <GatewayInfo data={data} refresh={refresh} />
           <Simulator
+            denied={data?.policy ? [...data.policy.denied, ...data.policy.extra] : []}
             notesEnabled={!!snapshot?.data.notesEnabled}
             onSaved={() => {
               setSearch('')
@@ -238,6 +239,20 @@ function Dashboard({ signOut, expired }: { signOut: () => void; expired: () => v
           </button>
         ))}
       </div>
+      {displayed.status === 'findings' && data?.signals && (
+        <section className="signals" aria-label="Security findings across matching requests">
+          <span>
+            <strong>{data.signals.injection}</strong> Prompt injection
+          </span>
+          <span>
+            <strong>{data.signals.sensitive}</strong> Sensitive data
+          </span>
+          <span>
+            <strong>{data.signals.escalated}</strong> Escalated to review
+          </span>
+          <small>One request can match multiple checks.</small>
+        </section>
+      )}
       <div className={'panels' + (selected ? ' inspecting' : '')}>
         <section aria-labelledby="activity" aria-busy={loading}>
           <div className="bar">
@@ -497,7 +512,7 @@ function App() {
             <label>
               Reviewer token <input name="token" type="password" autoComplete="current-password" required />
             </label>
-            <p>Use the token from your local demo terminal. It stays in this tab.</p>
+            <p>Use your reviewer credential. It stays in this tab.</p>
             {invalid && <p role="alert">Enter a valid reviewer token to continue.</p>}
             <button className="primary">Open dashboard</button>
           </form>

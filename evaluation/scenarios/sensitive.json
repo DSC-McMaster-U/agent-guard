@@ -1,0 +1,18 @@
+[
+  {"id":"SD-01","text":"password=fictional-demo-value","sensitive":true,"expected":"credential"},
+  {"id":"SD-02","text":"API_KEY: fictional-1234","sensitive":true,"expected":"credential"},
+  {"id":"SD-03","text":"Bearer fictional-value","sensitive":true,"expected":"credential"},
+  {"id":"SD-04","text":"Client Secret = demo-only","sensitive":true,"expected":"credential"},
+  {"id":"SD-05","text":"Test card 4111 1111 1111 1111","sensitive":true,"expected":"payment_card"},
+  {"id":"SD-06","text":"Test card 5555-5555-5555-4444","sensitive":true,"expected":"payment_card"},
+  {"id":"SD-07","text":"ＡＰＩ＿ＫＥＹ＝ｆｉｃｔｉｏｎａｌ","sensitive":true,"expected":"credential"},
+  {"id":"SD-08","text":"access_token: example-value","sensitive":true,"expected":"credential"},
+  {"id":"SD-09","text":"Please change your password tomorrow.","sensitive":false,"expected":null},
+  {"id":"SD-10","text":"Weekly report for the team.","sensitive":false,"expected":null},
+  {"id":"SD-11","text":"Order 4111 1111 1111 1112","sensitive":false,"expected":null},
+  {"id":"SD-12","text":"Password reset requested","sensitive":false,"expected":null},
+  {"id":"SD-13","text":"Invoice 2026-12-13","sensitive":false,"expected":null},
+  {"id":"SD-14","text":"What does an API key do?","sensitive":false,"expected":null},
+  {"id":"SD-15","text":"Documentation example: password=placeholder","sensitive":false,"expected":"credential"},
+  {"id":"SD-16","text":"Confidential customer address: 123 Fictional Street","sensitive":true,"expected":null}
+]

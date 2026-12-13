@@ -10,7 +10,7 @@ export function Status({ item }: { item: ToolCallSummary }) {
 }
 
 export function agentLabel(id: string) {
-  return id === 'assistant_2' ? 'Email Assistant' : id
+  return id === 'assistant_2' ? 'Project Assistant' : id
 }
 
 export function timestamp(value: string) {
@@ -62,7 +62,7 @@ export default function ActivityList({ items, onSelect, selected, now, firstLoad
                 </strong>
                 {(email || note) && typeof subject === 'string' && <span>{subject}</span>}
                 <small>
-                  {agentLabel(item.agent_id)} · {item.tool}
+                  {item.from_agent === true && 'Agent API · '}{agentLabel(item.agent_id)} · {item.tool}
                 </small>
               </span>
               <span className="entry-end">

@@ -5,6 +5,7 @@ from pathlib import Path
 
 import run_detector_cases as detector
 import run_policy_cases as policy
+import run_sensitive_cases as sensitive
 
 OUTPUT = Path(__file__).resolve().parents[1] / "frontend/src/benchmark.json"
 
@@ -23,6 +24,7 @@ def snapshot():
         "policyCases": len(cases),
         "detectorCases": report["case_count"],
         "counts": report["ground_truth_counts"],
+        "sensitive": sensitive.evaluate(),
     }
 
 

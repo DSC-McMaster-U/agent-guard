@@ -8,7 +8,9 @@ export default function Simulator({
   onSaved,
   onOpen,
   notesEnabled,
+  denied,
 }: {
+  denied: string[]
   notesEnabled: boolean
   onSaved: () => void
   onOpen: (id: string) => void
@@ -121,6 +123,7 @@ export default function Simulator({
           <ToolCallForm
             key={String(note)}
             note={note}
+            denied={denied}
             onSubmit={submit}
             busy={busy}
             error={error}

@@ -189,3 +189,27 @@ dialog .tool-call-form-presets button { flex-basis: 42%; }
   .intro .actions > button { font-size: .8125rem; padding-inline: .6rem; }
   .bar #activity { flex-basis: 100%; }
 }
+
+.gateway-info table { width: 100%; border-collapse: collapse; font-size: .875rem; table-layout: fixed; }
+.gateway-info th, .gateway-info td { padding: .55rem .25rem; text-align: right; border-bottom: 1px solid var(--line); }
+.gateway-info th { font-weight: 550; }
+.gateway-info th:first-child { text-align: left; width: 40%; }
+.gateway-info tbody th { color: var(--muted); font-weight: 400; }
+.gateway-info form, .edit-policy { margin-top: 1rem; }
+.gateway-info input { width: 100%; margin: .5rem 0; }
+.gateway-info form small { display: block; margin-bottom: .8rem; }
+.signals {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: .5rem 1.5rem;
+  margin-bottom: 1rem;
+  color: var(--muted);
+  font-size: .875rem;
+}
+.signals strong { color: var(--text); font-weight: 600; margin-right: .25rem; }
+.signals small { margin-left: auto; }
+@media (max-width: 48rem) {
+  .signals { gap: .4rem .85rem; }
+  .signals small { margin-left: 0; }
+}

@@ -192,3 +192,9 @@ Expected behaviour and ground truth stay separate: a documented miss has `status
 The destination must be a different file from the input fixture. The runner rejects the fixture path and any symbolic or hard link to it before writing. An existing report at a separate destination is replaced.
 
 Generated reports are not committed.
+
+## Outbound sensitive data
+
+Run `python evaluation/run_sensitive_cases.py` to check 16 fictional messages. The detector normalizes Unicode text, scans for labeled credentials, bearer strings, private key headers and payment card candidates with a valid Luhn checksum. The dashboard summarizes the actual detector outputs. The fixtures include a benign documentation placeholder that triggers a credential finding and a confidential postal address outside the detector's scope. Do not infer general accuracy from these examples.
+
+The policy, prompt-injection and sensitive-data fixtures are separate. To refresh the dashboard after changing them, run `python evaluation/dashboard_snapshot.py` with default policy settings, then `python -m pytest evaluation/`. The snapshot test compares the committed counts to the current fixtures.

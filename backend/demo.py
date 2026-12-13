@@ -79,7 +79,9 @@ def main():
         os.environ["DATABASE_URL"] = url
         print(f"New rehearsal schema: {schema}. Previous runs are preserved.", flush=True)
     prepare(url, args.seed or args.fresh)
-    if not os.getenv("AG_REVIEW_TOKEN"):
+    if os.getenv("AG_AUTH_MODE") == "signed" or os.getenv("AG_JWT_ISSUER"):
+        print("Sign in with a signed reviewer access token.", flush=True)
+    elif not os.getenv("AG_REVIEW_TOKEN"):
         os.environ["AG_REVIEW_TOKEN"] = secrets.token_urlsafe(32)
         print("Private reviewer token for this run:", os.environ["AG_REVIEW_TOKEN"], flush=True)
     else:

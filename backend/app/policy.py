@@ -52,7 +52,7 @@ POLICY_VERSION = (
 INTERNAL_DOMAINS = frozenset({"example.com"})
 
 
-def evaluate_policy(agent_id: str, tool: str, arguments: Any) -> PolicyResult:
+def evaluate_policy(agent_id: str, tool: str, arguments: Any, *, extra_denials=()) -> PolicyResult:
     """Evaluate a proposed tool call against the server-owned demo policy.
 
     Args:
@@ -84,7 +84,7 @@ def evaluate_policy(agent_id: str, tool: str, arguments: Any) -> PolicyResult:
     if domain is None:
         return _block("Recipient is missing or not a valid email address.")
     # Deny also covers subdomains so mail.example.net cannot fall through to approval.
-    if any(domain == d or domain.endswith("." + d) for d in DENIED_DOMAINS):
+    if any(domain == d or domain.endswith("." + d) for d in DENIED_DOMAINS.union(extra_denials)):
         return _block(f"Recipient domain '{domain}' is explicitly denied.")
     if domain in INTERNAL_DOMAINS:
         return {"decision": "allow", "reason": "Recipient is inside the organization."}

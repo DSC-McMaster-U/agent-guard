@@ -8,7 +8,7 @@ Tick a box only after observing the expected result on this commit. Record faile
 
 ## 1. Start with a clean setup
 
-- [ ] Follow the [local backend setup](README.md#local-backend) on a clean checkout with a disposable database. Apply migrations 001 and 002. Check database readiness at `GET /ready`. Verify that Compose shows healthy backend and database services and that `GET /health` returns `{"status":"ok"}`.
+- [ ] Follow the [local backend setup](README.md#local-backend) on a clean checkout with a disposable database. Apply migrations 001 through 003. Check database readiness at `GET /ready`. Verify that Compose shows healthy backend and database services and that `GET /health` returns `{"status":"ok"}`.
 - [ ] Open the dashboard using the [frontend setup](frontend/README.md#setup). Sign in with the local reviewer token. With a fresh, unseeded demo database, refresh activity. An empty list should load successfully. Record the startup commands that worked so a second teammate can repeat them.
 
 ## 2. Walk through the demo in a browser

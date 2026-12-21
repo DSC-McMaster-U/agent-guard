@@ -283,6 +283,10 @@ The published dashboard port is bound to `127.0.0.1` for local development. Insi
 
 
 
+## License
+
+AgentGuard code and documentation are available under the [MIT License](LICENSE). This license does not cover third-party logos or trademarks, including the GDG McMaster logo.
+
 ## Contributors
 
 | Name | Role | GitHub | Notable Contributions |
